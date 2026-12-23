@@ -18,6 +18,7 @@ import (
 	"strings"
 	"text/tabwriter"
 	"time"
+	"unicode"
 
 	"github.com/medpar/vocero/internal/api"
 	"github.com/medpar/vocero/internal/app"
@@ -90,13 +91,16 @@ func configFile() string {
 	return filepath.Join(dir, "vocero", "config.json")
 }
 
-// load reads the saved login. The environment wins, which suits agents.
+// load reads the saved login. The environment wins, which suits agents. A
+// saved key only ever goes to the server it was saved for.
 func load() *client {
 	c := &client{}
 	if b, err := os.ReadFile(configFile()); err == nil {
 		_ = json.Unmarshal(b, c)
 	}
-	c.URL = strings.TrimRight(cmp.Or(os.Getenv("VOCERO_URL"), c.URL), "/")
+	if u := strings.TrimRight(os.Getenv("VOCERO_URL"), "/"); u != "" && u != c.URL {
+		c.URL, c.Key = u, ""
+	}
 	c.Key = cmp.Or(os.Getenv("VOCERO_KEY"), c.Key)
 	return c
 }
@@ -259,7 +263,15 @@ func issues(list []app.Issue) {
 	}
 }
 
+// line fits text on one line. Strangers write some of it, so it must not be
+// able to send commands to the terminal.
 func line(s string, n int) string {
+	s = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && !unicode.IsSpace(r) {
+			return -1
+		}
+		return r
+	}, s)
 	s = strings.Join(strings.Fields(s), " ")
 	if r := []rune(s); len(r) > n {
 		return string(r[:n-1]) + "…"
@@ -576,7 +588,7 @@ func login(ctx context.Context, c *client, f *flags) error {
 		c.URL = "https://" + c.URL
 	}
 	if f.NArg() < 2 {
-		fmt.Fprintln(os.Stderr, "Create a key at "+c.URL+"/settings/keys")
+		fmt.Fprintln(os.Stderr, "Create a key at "+c.URL+"/agents?new=1")
 	}
 	c.Key = prompt(1, "API key", "")
 	var o app.Overview

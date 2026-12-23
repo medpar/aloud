@@ -8,5 +8,8 @@
 *.db-shm
 *.db-wal
 secret.key
-.env
+.env*
+*.bundle
+*.pem
+*.log
 .DS_Store

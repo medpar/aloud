@@ -24,7 +24,9 @@ import (
 	"github.com/medpar/vocero/internal/store"
 )
 
-const defaultAddr = ":4180"
+// Only this machine, until someone decides otherwise. The container image
+// listens on every address of the container.
+const defaultAddr = "127.0.0.1:4180"
 
 type config struct {
 	addr, url, data, secret string

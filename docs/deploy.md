@@ -112,7 +112,7 @@ Everything you change often is in the app. These are for the server:
 | Variable | What it does | Without it |
 | --- | --- | --- |
 | `VOCERO_URL` | The address people and networks use | `http://localhost:4180` |
-| `VOCERO_ADDR` | Where it listens | `:4180` |
+| `VOCERO_ADDR` | Where it listens. `:4180` also accepts other machines | `127.0.0.1:4180`, and `:4180` in the container |
 | `VOCERO_DATA` | The folder for data | `data`, or `/data` in Docker |
 | `VOCERO_SECRET` | Encrypts tokens, instead of the file `secret.key` | A key is made and kept in the data folder |
 | `VOCERO_PRIVATE_URLS` | Set it to `1` to let webhooks and automations call addresses in your own network, such as n8n on the same machine | Private addresses are refused |

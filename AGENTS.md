@@ -88,4 +88,4 @@ You need Go 1.27 and Bun. The demo signs in with `ana@lumenbikes.example` and `d
 - Copy code from Postiz. It is AGPL, and Vocero was written without it.
 - Use private or scraped APIs of a network. Accounts get closed for it.
 - Publish to real accounts while testing. Use the demo.
-- Put keys, tokens or real names in code, tests or screenshots.
+- Put keys, tokens, real names, accounts, server addresses or machine paths in code, tests, screenshots or commit messages. The repository is public.
