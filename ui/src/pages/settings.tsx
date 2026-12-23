@@ -107,7 +107,7 @@ function People({ me, owner }: { me?: string; owner: boolean }) {
         ))}
         {open?.map((v) => (
           <div key={v.id}>
-            <span class="grow cut soft">Invite from {v.by}, open until {when(v.expiresAt)}</span>
+            <span class="grow cut soft">Invite, open until {when(v.expiresAt)}</span>
             <span class="soft">{role[v.role]}</span>
             <Btn plain onClick={() => act('DELETE', `/v1/invites/${v.id}`, undefined, 'The link does not work any more', '/v1/invites')}>Cancel</Btn>
           </div>

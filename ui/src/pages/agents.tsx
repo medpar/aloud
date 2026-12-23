@@ -50,7 +50,7 @@ function Main({ admin }: { admin: boolean }) {
               <tr key={k.id}>
                 <td><span class="strong">{k.name}</span> <span class="soft small">{k.kind === 'key' ? `key ending in ${k.hint}` : 'signed in'}</span></td>
                 <td class="soft first half">{access[k.access]}{!!k.profiles?.length && profiles.length > 1 && `, in ${k.profiles.map((id) => profiles.find((p) => p.id === id)?.name).filter(Boolean).join(', ')}`}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{k.access === 'read' ? '' : k.review ? 'Wait for approval' : 'Go out on their own'}</td>
+                <td class="first" style={{ whiteSpace: 'nowrap' }}>{k.access === 'read' ? '' : k.review ? 'Wait for approval' : 'Go out on their own'}</td>
                 <td class="n soft big-only" style={{ whiteSpace: 'nowrap' }}>{k.lastUsedAt ? ago(k.lastUsedAt) : 'Never'}</td>
                 <td><Menu label={`Actions for ${k.name}`} actions={[{ label: 'Change', do: () => setEdit(k) }, { label: 'Remove', danger: true, do: () => remove(k) }]} /></td>
               </tr>

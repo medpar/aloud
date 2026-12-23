@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { api, ApiError, at, problem, refresh, useData } from '../api'
 import { count } from '../count'
 import { dayKey, list, local, many, money, num, when } from '../format'
@@ -107,15 +107,13 @@ function Writer({ was, zone, close }: { was?: Post; zone: string; close: () => v
   const set = (c: Partial<Form> | ((f: Form) => Partial<Form>)) => setForm((f) => ({ ...f, ...(typeof c === 'function' ? c(f) : c) }))
   const dirty = JSON.stringify(f) !== JSON.stringify(start)
 
-  // What is being written survives closing the panel or the browser.
-  useEffect(() => {
-    if (was) return
-    const t = setTimeout(() => {
-      if (sent.current) return
+  // What is being written survives closing the panel or the browser, down to the last letter.
+  useLayoutEffect(() => {
+    if (was || sent.current) return
+    try {
       if (f.text || f.media.length || f.thread.length) localStorage.setItem(saved, JSON.stringify({ form: f, files: [f.media, ...f.thread.map((t) => t.media)].flat().map((id) => files.get(id)).filter(Boolean) }))
       else localStorage.removeItem(saved)
-    }, 300)
-    return () => clearTimeout(t)
+    } catch {} // private windows may refuse to store anything
   }, [f])
 
   const chosen = f.to.map((id) => byId.get(id)).filter(Boolean) as Account[]

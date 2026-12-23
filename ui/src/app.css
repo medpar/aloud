@@ -79,7 +79,7 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospac
 .wrap { flex-wrap: wrap; }
 .grow { flex: 1; min-width: 0; }
 .end { margin-left: auto; }
-.stack { display: grid; gap: 12px; align-content: start; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
 .hush { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* A voice carrying: the holes of a loudspeaker, growing. */
