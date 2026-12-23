@@ -588,6 +588,9 @@ type RunQuery struct {
 // ListRuns returns the runs of an automation, newest first.
 func (a *App) ListRuns(ctx context.Context, q RunQuery) (*List[Run], error) {
 	limit := page(q.Limit, 50)
+	if err := among("status", q.Status, "waiting", "running", "done", "stopped", "failed"); err != nil {
+		return nil, err
+	}
 	where, args := "automation_id = ?", []any{q.ID}
 	if q.Status != "" {
 		where, args = where+" AND status = ?", append(args, q.Status)

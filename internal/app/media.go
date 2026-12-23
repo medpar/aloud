@@ -171,6 +171,9 @@ type MediaQuery struct {
 // ListMedia returns the library, newest first.
 func (a *App) ListMedia(ctx context.Context, q MediaQuery) (*List[Media], error) {
 	limit := page(q.Limit, 60)
+	if err := among("kind", q.Kind, "image", "video", "document"); err != nil {
+		return nil, err
+	}
 	where, args := "purged = 0", []any{}
 	if x := Who(ctx); x.Limited() { // files of other profiles are not theirs to see
 		where, args = where+" AND actor = ?", append(args, x.ID)
@@ -405,10 +408,11 @@ func (a *App) prepare(ctx context.Context, items []string, lim social.Limits) ([
 		s := social.Media{ID: m.ID, Kind: m.Kind, Path: a.mediaPath(m.ID), Name: m.Name, Mime: m.Mime, Size: m.Size, Width: m.Width, Height: m.Height, Seconds: m.Seconds, Alt: m.Alt}
 		file := m.ID
 		if m.Kind == social.Image && needsConvert(m, lim) {
-			variant := fmt.Sprintf("%s.%d-%d.jpg", m.ID, lim.ImagePixels, lim.ImageBytes)
+			px := longest(m, lim)
+			variant := fmt.Sprintf("%s.%d-%d.jpg", m.ID, px, lim.ImageBytes)
 			path := a.mediaPath(variant)
 			if _, err := os.Stat(path); err != nil {
-				if err := a.convert(ctx, s.Path, path, lim.ImagePixels, lim.ImageBytes); err != nil {
+				if err := a.convert(ctx, s.Path, path, px, lim.ImageBytes); err != nil {
 					return nil, social.Errf(social.Invalid, "%s: %v.", m.Name, err)
 				}
 			}
@@ -432,13 +436,22 @@ func (a *App) prepare(ctx context.Context, items []string, lim social.Limits) ([
 	return out, nil
 }
 
+// longest is how long the longest side of an image may be on a network.
+func longest(m *Media, lim social.Limits) int {
+	px, short := lim.ImagePixels, min(m.Width, m.Height)
+	if lim.ImageShort > 0 && short > lim.ImageShort {
+		px = min(px, max(m.Width, m.Height)*lim.ImageShort/short)
+	}
+	return px
+}
+
 func needsConvert(m *Media, lim social.Limits) bool {
 	if m.Mime == "image/gif" && (len(lim.ImageTypes) == 0 || slices.Contains(lim.ImageTypes, m.Mime)) {
 		return false // converting would drop the animation
 	}
 	return len(lim.ImageTypes) > 0 && !slices.Contains(lim.ImageTypes, m.Mime) ||
 		lim.ImageBytes > 0 && m.Size > lim.ImageBytes ||
-		lim.ImagePixels > 0 && max(m.Width, m.Height) > lim.ImagePixels
+		lim.ImagePixels > 0 && max(m.Width, m.Height) > longest(m, lim)
 }
 
 // UploadLink lets a person send files to an agent that cannot read their disk.

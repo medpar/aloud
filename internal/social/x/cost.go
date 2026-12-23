@@ -54,7 +54,10 @@ func (provider) Cost(a *social.Account, p *social.Post) (float64, string) {
 		why = append(why, plural(alts, "image description")+" at "+social.Dollars(priceAltText))
 	}
 	usd := float64(linked)*priceLinkPost + float64(plain)*pricePost + float64(alts)*priceAltText
-	s := strings.Join(why, ", ") + "."
+	if plain == 1 && len(why) == 1 {
+		return usd, "" // nothing to explain
+	}
+	s := strings.ToUpper(why[0][:1]) + strings.Join(why, ", ")[1:] + "."
 	if linked > 0 {
 		s += " Without links it would cost " + social.Dollars(usd-float64(linked)*(priceLinkPost-pricePost)) + "."
 	}

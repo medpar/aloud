@@ -174,6 +174,7 @@ func TestRefusals(t *testing.T) {
 	f := fake(t)
 	for name, p := range map[string]*social.Post{
 		"emoji": socialtest.Post(strings.Repeat("\U0001F600", 130)),
+		"heart": socialtest.Post(strings.Repeat("\u2764\ufe0f", 84)),
 		"links": socialtest.Post("https://a.example https://b.example https://c.example https://d.example https://e.example https://f.example"),
 		"empty": socialtest.Post(""),
 	} {

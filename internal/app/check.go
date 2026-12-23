@@ -104,7 +104,10 @@ func (a *App) check(ctx context.Context, x *Account, c content) (issues []Issue)
 	if coster, ok := p.(social.Coster); ok {
 		usd, why := coster.Cost(&social.Account{Platform: x.Platform, Meta: x.meta}, costPost(c))
 		if usd > 0 {
-			add("warning", "cost", "", "%s charges %s for this post: %s", info.Name, social.Dollars(usd), why)
+			if why != "" {
+				why = " " + why
+			}
+			add("warning", "cost", "", "%s charges %s for this post.%s", info.Name, social.Dollars(usd), why)
 			if most := x.Settings.MonthlyCap; most != nil {
 				if spent := a.spent(ctx, x.ID); spent+usd > *most {
 					fail("cost", "Raise the cap in the account's settings, or wait for next month.", "%s has spent $%.2f of its $%.2f monthly cap, so this post cannot go out.", x.label(), spent, *most)
@@ -144,6 +147,10 @@ func (a *App) checkMedia(ctx context.Context, info social.Info, lim social.Limit
 				fail(field, "Trim the video.", "%s: the video lasts %.0f seconds and the limit is %.0f.", info.Name, m.Seconds, lim.MaxVideoSecs)
 			case lim.MinVideoSecs > 0 && m.Seconds > 0 && m.Seconds < lim.MinVideoSecs:
 				fail(field, "Use a longer video.", "%s: the video lasts %.1f seconds and needs at least %.0f.", info.Name, m.Seconds, lim.MinVideoSecs)
+			}
+		case social.Document:
+			if lim.DocumentBytes > 0 && m.Size > lim.DocumentBytes {
+				fail(field, "Compress the document.", "%s: %s is %s and the limit is %s.", info.Name, m.Name, bytesText(m.Size), bytesText(lim.DocumentBytes))
 			}
 		case social.Image:
 			if aspect > 0 && lim.MinAspect > 0 && (aspect < lim.MinAspect-0.01 || aspect > lim.MaxAspect+0.01) {

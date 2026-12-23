@@ -375,5 +375,29 @@ func (provider) Edit(ctx context.Context, a *social.Account, postID, text string
 	if !isBot(a) || isFile(ts) {
 		return social.ErrUnsupported("Editing")
 	}
-	return call(ctx, a, "chat.update", social.Request{JSON: map[string]string{"channel": channel, "ts": ts, "text": escape(text, true)}}, nil)
+	// Slack drops the layout of a message that is edited with plain text, and
+	// Markdown has a field of its own.
+	var page struct {
+		Messages []struct {
+			TS     string `json:"ts"`
+			Blocks []struct {
+				Type string `json:"type"`
+			} `json:"blocks"`
+		} `json:"messages"`
+	}
+	body := map[string]string{"channel": channel, "ts": ts, "text": escape(text, true)}
+	// Without permission to read messages the edit goes ahead as text.
+	_ = call(ctx, a, "conversations.replies", social.Request{Form: url.Values{"channel": {channel}, "ts": {ts}, "limit": {"1"}}}, &page)
+	for _, m := range page.Messages {
+		for _, b := range m.Blocks {
+			switch {
+			case m.TS != ts || b.Type == "rich_text": // Slack makes these from text
+			case b.Type == "markdown":
+				body = map[string]string{"channel": channel, "ts": ts, "markdown_text": text}
+			default:
+				return social.Errf(social.Unsupported, "This message has its own layout, and editing the text would remove it.").WithFix("Delete it and send it again.")
+			}
+		}
+	}
+	return call(ctx, a, "chat.update", social.Request{JSON: body}, nil)
 }

@@ -66,7 +66,7 @@ func (provider) Info() social.Info {
 		},
 		Limits: social.Limits{
 			Text: 3000, TextUnit: social.UTF16, FirstComment: 1250, Title: 399,
-			Images: 20, Videos: 1, Documents: 1, MaxMedia: 20,
+			Images: 20, Videos: 1, Documents: 1, DocumentBytes: 100 << 20, MaxMedia: 20,
 			ImageTypes:  []string{"image/jpeg", "image/png", "image/gif"},
 			ImagePixels: 6000, // LinkedIn allows 36 million pixels in total
 			VideoTypes:  []string{"video/mp4"},
@@ -95,7 +95,7 @@ func (provider) Info() social.Info {
 		SetupURL: "https://www.linkedin.com/developers/apps",
 		Every:    8 * time.Hour, Keep: 24 * time.Hour,
 		Notes: []string{
-			"With Share on LinkedIn you can publish to your own profile. LinkedIn does not let these apps publish to Pages or read comments and statistics.",
+			"With Share on LinkedIn you can publish to your own profile. LinkedIn does not let these apps publish to Pages or read comments and statistics, and it may refuse their first comments.",
 			"The Community Management API starts in a development tier with 100 requests per member and 500 per app each day, and reading comments and statistics counts too. The full tier needs a second review.",
 			"LinkedIn access lasts 60 days. Only apps that LinkedIn approved for refresh tokens renew it, so with other apps you reconnect every two months.",
 			"LinkedIn does not add a preview to links in the text. Fill in Link card to show one.",

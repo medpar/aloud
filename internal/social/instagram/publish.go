@@ -210,11 +210,11 @@ func (d draft) form(children []string) url.Values {
 	if o.Bool("is_ai_generated", false) {
 		q.Set("is_ai_generated", "true")
 	}
-	if d.kind == story { // a story has no caption, place or co-authors
-		return q
-	}
 	if d.Text != "" {
 		q.Set("caption", d.Text)
+	}
+	if d.kind == story { // a story has no place or co-authors
+		return q
 	}
 	if names := o.Strs("collaborators"); len(names) > 0 {
 		for i, n := range names {

@@ -53,7 +53,7 @@ export function Posts() {
           <NewPost />
         </div>
       </div>
-      {posts && all && !all.length && <div class="first">Nothing can go out yet. <a class="btn main" href="/accounts">Connect an account</a></div>}
+      {posts && all && !all.length && <div class="strip">Nothing can go out yet. <a class="btn main" href="/accounts">Connect an account</a></div>}
       {view === 'queue' ? <QueueView /> : view === 'media' ? <Library /> : view === 'list' ? <List filters={filters} /> : <Calendar filters={filters} view={narrow ? 'agenda' : (view as 'month' | 'week')} />}
     </>
   )

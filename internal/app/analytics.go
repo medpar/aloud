@@ -315,6 +315,9 @@ func (a *App) zone(ctx context.Context, profile string) *time.Location {
 
 func (a *App) period(ctx context.Context, q StatsQuery) (from, until time.Time, tz *time.Location, err error) {
 	tz = a.zone(ctx, q.Profile)
+	if err = network(q.Platform); err != nil {
+		return from, until, tz, err
+	}
 	now := a.Now().In(tz)
 	last := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, tz)
 	if q.Until != "" {

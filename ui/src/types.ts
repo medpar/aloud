@@ -260,10 +260,12 @@ export interface NetworkField {
 }
 
 export interface NetworkLimits {
+  documentBytes?: number
   documents?: number
   firstComment?: number
   imageBytes?: number
   imagePixels?: number
+  imageShortSide?: number
   imageTypes?: string[]
   images: number
   maxAspect?: number

@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/medpar/vocero/internal/social"
 	"github.com/medpar/vocero/internal/store"
 )
 
@@ -78,6 +79,25 @@ func (e *Error) Error() string {
 
 func bad(field, format string, args ...any) *Error {
 	return &Error{Status: http.StatusBadRequest, Code: "invalid", Field: field, Message: fmt.Sprintf(format, args...)}
+}
+
+// among refuses a filter with a value that does not exist. Without it a typo
+// reads as "there is nothing".
+func among(field, value string, known ...string) error {
+	for v := range strings.SplitSeq(value, ",") {
+		if value != "" && !slices.Contains(known, v) {
+			return bad(field, "There is no %s called %q.", field, v).with("Use " + strings.Join(known, ", ") + ".")
+		}
+	}
+	return nil
+}
+
+func network(id string) error {
+	var ids []string
+	for _, x := range social.All() {
+		ids = append(ids, x.ID)
+	}
+	return among("platform", id, ids...)
 }
 
 func missing(what string) *Error {

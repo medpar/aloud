@@ -246,6 +246,9 @@ type DeliveryQuery struct {
 // ListDeliveries returns the webhook log of the last 14 days, newest first.
 func (a *App) ListDeliveries(ctx context.Context, q DeliveryQuery) (*List[Delivery], error) {
 	limit := page(q.Limit, 50)
+	if err := among("status", q.Status, "pending", "sending", "delivered", "failed"); err != nil {
+		return nil, err
+	}
 	where, args := "1=1", []any{}
 	for _, f := range [][2]string{{"webhook_id = ?", q.Webhook}, {"status = ?", q.Status}, {"id < ?", q.Cursor}} {
 		if f[1] != "" {

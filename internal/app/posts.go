@@ -294,7 +294,7 @@ func (a *App) Post(ctx context.Context, id string) (*Post, error) {
 // PostQuery filters posts.
 type PostQuery struct {
 	Profile  string `query:"profileId"`
-	Status   string `query:"status" doc:"One or several, separated by commas."`
+	Status   string `query:"status" doc:"draft, review, scheduled, publishing, published, partial, failed or removed. Several can go together, separated by commas."`
 	Account  string `query:"accountId"`
 	Platform string `query:"platform"`
 	Tag      string `query:"tag"`
@@ -311,6 +311,9 @@ const postTime = "CASE WHEN published_at > 0 THEN published_at WHEN scheduled_at
 // ListPosts returns posts. Upcoming ones come soonest first, others newest first.
 func (a *App) ListPosts(ctx context.Context, q PostQuery) (*List[Post], error) {
 	limit := page(q.Limit, 50)
+	if err := cmp.Or(among("status", q.Status, Draft, InReview, Scheduled, Publishing, Published, Partial, Failed, Removed), network(q.Platform)); err != nil {
+		return nil, err
+	}
 	where, args := scope(ctx, "profile_id")
 	and := func(cond string, v ...any) { where, args = where+" AND "+cond, append(args, v...) }
 	if q.Profile != "" {
@@ -586,7 +589,7 @@ func (a *App) CreatePost(ctx context.Context, in PostInput) (*Post, error) {
 		return twice(err)
 	}
 	if in.DryRun {
-		p.ID = ""
+		p.ID, p.Updated = "", p.Created
 		return a.withMedia(ctx, p)
 	}
 	err = a.DB.Tx(ctx, func(tx *sql.Tx) error {

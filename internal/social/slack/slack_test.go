@@ -244,11 +244,26 @@ func TestDeleteAndEdit(t *testing.T) {
 	if err := (provider{}).Delete(ctx, bot(), "C0000001/1.000001"); err != nil {
 		t.Fatal(err)
 	}
-	if err := (provider{}).Edit(ctx, bot(), "C0000001/1.000001", "new"); err != nil {
-		t.Fatal(err)
-	}
-	if b := f.Last(base + "chat.update").Body; b != `{"channel":"C0000001","text":"new","ts":"1.000001"}` {
-		t.Errorf("body = %s", b)
+	for layout, want := range map[string]string{
+		"":          `{"channel":"C0000001","text":"new","ts":"1.000001"}`,
+		"rich_text": `{"channel":"C0000001","text":"new","ts":"1.000001"}`,
+		"markdown":  `{"channel":"C0000001","markdown_text":"new","ts":"1.000001"}`,
+		"section":   "", // editing would remove it
+	} {
+		blocks := ""
+		if layout != "" {
+			blocks = `{"type":"` + layout + `"}`
+		}
+		f.JSON(base+"conversations.replies", 200, `{"ok":true,"messages":[{"ts":"1.000001","blocks":[`+blocks+`]}]}`)
+		calls := len(f.Calls)
+		err := (provider{}).Edit(ctx, bot(), "C0000001/1.000001", "new")
+		if want == "" {
+			if social.KindOf(err) != social.Unsupported || len(f.Calls) != calls+1 {
+				t.Errorf("%s: err = %v", layout, err)
+			}
+		} else if b := f.Last(base + "chat.update").Body; err != nil || b != want {
+			t.Errorf("%s: body = %s, %v", layout, b, err)
+		}
 	}
 }
 

@@ -2,6 +2,7 @@ package facebook
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"io"
 	"mime/multipart"
@@ -101,8 +102,8 @@ func (provider) Publish(ctx context.Context, a *social.Account, p *social.Post) 
 }
 
 // address finds the link of a post, and the id of a video's post: Facebook
-// answers uploads with the id of the video only, and the post around it is
-// named after the Page and the video.
+// answers uploads with the id of the video only. The video names its post. If
+// it does not, the post is named after the Page and the video.
 func (j job) address(ctx context.Context, out *social.Published, kind string) {
 	if kind == story {
 		var list struct {
@@ -122,7 +123,15 @@ func (j job) address(ctx context.Context, out *social.Published, kind string) {
 	out.URL = "https://www.facebook.com/" + out.ID
 	id := out.ID
 	if !strings.Contains(id, "_") {
-		id = j.page + "_" + id
+		var video struct {
+			Post meta.ID `json:"post_id"`
+		}
+		if id == j.Post.State["video"] {
+			_ = j.Get(ctx, "/"+id, url.Values{"fields": {"post_id"}}, &video)
+		}
+		if id = cmp.Or(string(video.Post), id); !strings.Contains(id, "_") {
+			id = j.page + "_" + id
+		}
 	}
 	var post struct {
 		Link string `json:"permalink_url"`

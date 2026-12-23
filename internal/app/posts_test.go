@@ -24,3 +24,19 @@ func TestPostOrderUsesIndex(t *testing.T) {
 		}
 	}
 }
+
+// An agent must not read a typo in a filter as "there is nothing".
+func TestUnknownFilters(t *testing.T) {
+	w := newWorld(t)
+	for _, q := range []PostQuery{{Status: "in_review"}, {Status: "draft,sheduled"}, {Platform: "twiter"}} {
+		if _, err := w.ListPosts(w.ctx, q); err == nil || !strings.Contains(err.Error(), "There is no") {
+			t.Errorf("%+v gave %v", q, err)
+		}
+	}
+	if _, err := w.ListPosts(w.ctx, PostQuery{Status: "draft,review", Platform: "fake"}); err != nil {
+		t.Error(err)
+	}
+	if _, err := w.ListThreads(w.ctx, ThreadQuery{Status: "closed"}); err == nil {
+		t.Error("an unknown inbox status was accepted")
+	}
+}

@@ -6,10 +6,14 @@ import { marks } from './marks'
 
 /* ---------- marks and icons ---------- */
 
-export const Wordmark = ({ href }: { href?: string }) => {
-  const letters = [...'Vocero'].map((l, i) => <i key={i}>{l}</i>)
-  return href ? <a class="wordmark" href={href} aria-label="Vocero, go to posts">{letters}</a> : <span class="wordmark" role="img" aria-label="Vocero">{letters}</span>
-}
+const Grille = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+    {[3, 12, 21].map((y) => <g key={y}><circle cx={2.6} cy={y} r={1.3} /><circle cx={10} cy={y} r={2.2} /><circle cx={20} cy={y} r={3.2} fill={y === 12 ? 'var(--mark)' : undefined} /></g>)}
+  </svg>
+)
+
+export const Wordmark = ({ href }: { href?: string }) =>
+  href ? <a class="wordmark" href={href} aria-label="Vocero, go to posts"><Grille />Vocero</a> : <span class="wordmark"><Grille />Vocero</span>
 
 export const networkNames: Record<string, string> = {
   x: 'X', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', linkedin: 'LinkedIn', tiktok: 'TikTok', youtube: 'YouTube', pinterest: 'Pinterest',

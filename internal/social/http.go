@@ -370,5 +370,10 @@ func Poll(ctx context.Context, interval, max time.Duration, check func() (done b
 			return ctx.Err()
 		case <-time.After(interval):
 		}
+		// Most files are ready at once. For the rest, asking less and less
+		// often saves the requests that publishing needs.
+		if interval < time.Minute {
+			interval = min(interval*3/2, time.Minute)
+		}
 	}
 }

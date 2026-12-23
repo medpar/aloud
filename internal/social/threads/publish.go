@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/medpar/vocero/internal/social"
 	"github.com/medpar/vocero/internal/social/meta"
@@ -15,16 +17,28 @@ import (
 const maxText = 500
 
 // length counts text like Threads: an emoji weighs as many characters as it
-// has bytes. Emoji outside the first plane are the ones that make a difference.
+// has bytes. A few old symbols are emoji on their own, and others become one
+// when U+FE0F follows them.
 func length(s string) int {
 	n := 0
-	for _, r := range s {
-		if n++; r > 0xffff {
-			n += 3
+	runes := []rune(s)
+	for i, r := range runes {
+		if r > 0xffff || r == 0xfe0f || r == 0x200d || unicode.Is(oldEmoji, r) || i+1 < len(runes) && runes[i+1] == 0xfe0f {
+			n += utf8.RuneLen(r)
+		} else {
+			n++
 		}
 	}
 	return n
 }
+
+// oldEmoji are the symbols of the first plane that show as emoji by default.
+var oldEmoji = &unicode.RangeTable{R16: []unicode.Range16{
+	{0x231a, 0x231b, 1}, {0x23e9, 0x23ec, 1}, {0x23f0, 0x23f3, 3}, {0x25fd, 0x25fe, 1}, {0x2614, 0x2615, 1}, {0x2648, 0x2653, 1},
+	{0x267f, 0x2693, 0x14}, {0x26a1, 0x26a1, 1}, {0x26aa, 0x26ab, 1}, {0x26bd, 0x26be, 1}, {0x26c4, 0x26c5, 1}, {0x26ce, 0x26d4, 6},
+	{0x26ea, 0x26ea, 1}, {0x26f2, 0x26f3, 1}, {0x26f5, 0x26fa, 5}, {0x26fd, 0x2705, 8}, {0x270a, 0x270b, 1}, {0x2728, 0x2728, 1},
+	{0x274c, 0x274e, 2}, {0x2753, 0x2755, 1}, {0x2757, 0x2757, 1}, {0x2795, 0x2797, 1}, {0x27b0, 0x27bf, 15}, {0x2b1b, 0x2b1c, 1}, {0x2b50, 0x2b55, 5},
+}}
 
 // check finds what Threads would refuse. It looks at the whole thread first,
 // because a refusal in the middle would leave half of it public.
@@ -78,6 +92,9 @@ func check(p *social.Post) error {
 	}
 	if p.Options.Bool("is_ghost_post", false) && (len(p.Media) > 0 || len(p.Thread) > 0) {
 		return bad("Remove the media and the thread.", "A ghost post has only text.")
+	}
+	if p.Options.Bool("is_ghost_post", false) && p.Options.Bool("enable_reply_approvals", false) {
+		return bad("Turn one of them off.", "Threads does not let you approve the replies to a ghost post.")
 	}
 	return nil
 }

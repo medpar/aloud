@@ -137,7 +137,7 @@ function Editor({ from, saved, close, writer }: { from: Draft; saved?: Automatio
           {t.type === 'rss' && <Input label="Address of the feed" type="url" value={t.feed ?? ''} onInput={(feed) => setT({ feed })} placeholder="https://example.com/feed.xml" />}
           {t.type === 'webhook' && (saved?.url ? <div class="field"><span class="label">Send a POST with JSON here</span><Shell text={saved.url} wrapped /></div> : <p class="soft">You get its address after saving.</p>)}
           {!['rss', 'webhook', 'manual'].includes(t.type) && accounts.length > 1 && (
-            <details open={!!t.accounts?.length || !!t.platforms?.length}>
+            <details>
               <summary style={{ cursor: 'pointer' }}>{t.accounts?.length ? `On ${many(t.accounts.length, 'account')}` : t.platforms?.length ? `On ${join(t.platforms.map((p) => networkNames[p] ?? p))}` : 'On every account'}</summary>
               <div class="accounts" style={{ paddingTop: 8 }}>
                 {accounts.map((a) => {

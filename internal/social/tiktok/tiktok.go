@@ -60,9 +60,7 @@ func (Provider) Info() social.Info {
 		Limits: social.Limits{
 			Text: 2200, TextUnit: social.UTF16, Title: 90,
 			Images: 35, Videos: 1, NeedsMedia: true,
-			// TikTok asks for photos of at most "1080p". Holding the longest side
-			// to 1080 meets every reading of that.
-			ImageTypes: []string{"image/jpeg", "image/webp"}, ImageBytes: 20_000_000, ImagePixels: 1080,
+			ImageTypes: []string{"image/jpeg", "image/webp"}, ImageBytes: 20_000_000, ImagePixels: 1920, ImageShort: 1080,
 			VideoTypes: []string{"video/mp4", "video/quicktime", "video/webm"}, VideoBytes: 4_000_000_000, MaxVideoSecs: 600,
 		},
 		Options: []social.Field{

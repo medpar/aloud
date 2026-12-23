@@ -49,27 +49,29 @@ type Info struct {
 
 // Limits are checked before anything is scheduled.
 type Limits struct {
-	Text         int      `json:"text"`     // 0 = no limit
-	TextUnit     string   `json:"textUnit"` // see Count
-	Title        int      `json:"title,omitempty"`
-	FirstComment int      `json:"firstComment,omitempty"` // 0 = same as Text
-	Images       int      `json:"images"`                 // most images in one post
-	Videos       int      `json:"videos"`
-	Documents    int      `json:"documents,omitempty"`
-	MaxMedia     int      `json:"maxMedia,omitempty"` // most items in total, when mixed
-	Mixed        bool     `json:"mixed"`              // images and videos together
-	NeedsMedia   bool     `json:"needsMedia,omitempty"`
-	NeedsVideo   bool     `json:"needsVideo,omitempty"`
-	ImageTypes   []string `json:"imageTypes,omitempty"` // mime types accepted as is
-	VideoTypes   []string `json:"videoTypes,omitempty"`
-	ImageBytes   int64    `json:"imageBytes,omitempty"`
-	ImagePixels  int      `json:"imagePixels,omitempty"` // longest side; larger images are resized
-	VideoBytes   int64    `json:"videoBytes,omitempty"`
-	MinVideoSecs float64  `json:"minVideoSeconds,omitempty"`
-	MaxVideoSecs float64  `json:"maxVideoSeconds,omitempty"`
-	MinAspect    float64  `json:"minAspect,omitempty"` // width / height
-	MaxAspect    float64  `json:"maxAspect,omitempty"`
-	Thread       int      `json:"thread,omitempty"` // most posts in a thread, 0 = unsupported
+	Text          int      `json:"text"`     // 0 = no limit
+	TextUnit      string   `json:"textUnit"` // see Count
+	Title         int      `json:"title,omitempty"`
+	FirstComment  int      `json:"firstComment,omitempty"` // 0 = same as Text
+	Images        int      `json:"images"`                 // most images in one post
+	Videos        int      `json:"videos"`
+	Documents     int      `json:"documents,omitempty"`
+	DocumentBytes int64    `json:"documentBytes,omitempty"`
+	MaxMedia      int      `json:"maxMedia,omitempty"` // most items in total, when mixed
+	Mixed         bool     `json:"mixed"`              // images and videos together
+	NeedsMedia    bool     `json:"needsMedia,omitempty"`
+	NeedsVideo    bool     `json:"needsVideo,omitempty"`
+	ImageTypes    []string `json:"imageTypes,omitempty"` // mime types accepted as is
+	VideoTypes    []string `json:"videoTypes,omitempty"`
+	ImageBytes    int64    `json:"imageBytes,omitempty"`
+	ImagePixels   int      `json:"imagePixels,omitempty"`    // longest side; larger images are resized
+	ImageShort    int      `json:"imageShortSide,omitempty"` // shortest side, for networks that say "1080p"
+	VideoBytes    int64    `json:"videoBytes,omitempty"`
+	MinVideoSecs  float64  `json:"minVideoSeconds,omitempty"`
+	MaxVideoSecs  float64  `json:"maxVideoSeconds,omitempty"`
+	MinAspect     float64  `json:"minAspect,omitempty"` // width / height
+	MaxAspect     float64  `json:"maxAspect,omitempty"`
+	Thread        int      `json:"thread,omitempty"` // most posts in a thread, 0 = unsupported
 }
 
 // Field is one input: a credential, an app setting or a post option.

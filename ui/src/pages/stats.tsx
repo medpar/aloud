@@ -167,7 +167,7 @@ function Days({ r, metric }: { r: Report; metric: Metric }) {
           <>
             {at !== undefined && values[at] !== undefined && <line x1={x(at)} x2={x(at)} y1={0} y2={h} stroke="var(--edge)" />}
             <path class="curve" d={path} />
-            {at !== undefined && values[at] !== undefined && <circle cx={x(at)} cy={y(values[at]!)} r={5} fill="var(--mark)" stroke="var(--ink)" stroke-width={2} />}
+            {at !== undefined && values[at] !== undefined && <circle cx={x(at)} cy={y(values[at]!)} r={5} fill="var(--mark)" stroke="var(--paper)" stroke-width={2} />}
           </>
         ) : (
           values.map((v, i) => !!v && <rect key={i} class={`bar-mark ${i === at ? 'on' : ''}`} x={x(i) - bar / 2} y={y(v)} width={bar} height={h - y(v)} />)
@@ -216,7 +216,7 @@ function Times({ r }: { r: Report }) {
   return (
     <section class="stack sideways">
       <h2>When your posts do best</h2>
-      <p class="soft">Average engagement by the hour a post went out, over the last 90 days. Yellow marks the {best.length} best, allowing for the size of each account.</p>
+      <p class="soft">Average engagement by the hour a post went out, over the last 90 days. Orange marks the {best.length} best, allowing for the size of each account.</p>
       <div class="heat" role="table" aria-label="Average engagement by day and hour">
         <span />
         {Array.from({ length: 24 }, (_, h) => <span key={h} class="hour">{h % 3 === 0 ? hour(h) : ''}</span>)}

@@ -99,13 +99,13 @@ func TestReelAndStory(t *testing.T) {
 	want(t, form(t, f.Last(create)), "media_type", "REELS", "video_url", p.Media[0].URL, "share_to_feed", "false",
 		"cover_url", "https://vocero.test/m/cover.jpg", "thumb_offset", "", "trial_params", `{"graduation_strategy":"MANUAL"}`)
 
-	p = socialtest.Post("Ignored", socialtest.File(t, social.Image, "image/jpeg", 10))
+	p = socialtest.Post("Today only", socialtest.File(t, social.Image, "image/jpeg", 10))
 	p.Options, p.FirstComment = social.Options{"type": "story"}, "x"
 	got, err := provider{}.Publish(ctx, account(), p)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want(t, form(t, f.Last(create)), "media_type", "STORIES", "image_url", p.Media[0].URL, "caption", "")
+	want(t, form(t, f.Last(create)), "media_type", "STORIES", "image_url", p.Media[0].URL, "caption", "Today only")
 	if len(got.Warnings) != 1 {
 		t.Errorf("warnings = %q", got.Warnings)
 	}

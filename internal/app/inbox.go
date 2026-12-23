@@ -167,6 +167,9 @@ func abilities(platform, kind string) []string {
 // ListThreads returns the inbox, newest first.
 func (a *App) ListThreads(ctx context.Context, q ThreadQuery) (*List[Thread], error) {
 	limit := page(q.Limit, 50)
+	if err := cmp.Or(among("kind", q.Kind, "dm", "comment", "mention", "review"), among("status", q.Status, "open", "done", "all"), network(q.Platform)); err != nil {
+		return nil, err
+	}
 	where, args := scope(ctx, "a.profile_id")
 	and := func(cond string, v ...any) { where, args = where+" AND "+cond, append(args, v...) }
 	for _, f := range [][2]string{{"t.kind = ?", q.Kind}, {"a.profile_id = ?", q.Profile}, {"t.account_id = ?", q.Account}, {"a.platform = ?", q.Platform}, {"t.contact_id = ?", q.Contact}} {
@@ -946,6 +949,9 @@ type ContactQuery struct {
 // ListContacts returns contacts, most recently active first.
 func (a *App) ListContacts(ctx context.Context, q ContactQuery) (*List[Contact], error) {
 	limit := page(q.Limit, 50)
+	if err := network(q.Platform); err != nil {
+		return nil, err
+	}
 	where, args := "1=1", []any{}
 	and := func(cond string, v ...any) { where, args = where+" AND "+cond, append(args, v...) }
 	if x := Who(ctx); len(x.Profiles) > 0 {

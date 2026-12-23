@@ -188,6 +188,9 @@ type AccountQuery struct {
 
 // ListAccounts returns connected accounts.
 func (a *App) ListAccounts(ctx context.Context, q AccountQuery) ([]Account, error) {
+	if err := network(q.Platform); err != nil {
+		return nil, err
+	}
 	cond, args := scope(ctx, "profile_id")
 	if q.Profile != "" {
 		cond, args = cond+" AND profile_id = ?", append(args, q.Profile)

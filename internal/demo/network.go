@@ -200,10 +200,10 @@ func (n network) Cost(_ *social.Account, p *social.Post) (float64, string) {
 		return 0, ""
 	}
 	if social.HasLink(p.Text) {
-		return 0.20, "it has a link. Without one it would cost $0.015."
+		return 0.20, "It has a link. Without one it would cost $0.015."
 	}
 	if len(p.Thread) == 0 {
-		return 0.015, "a post costs $0.015."
+		return 0.015, ""
 	}
-	return 0.015 * float64(1+len(p.Thread)), "$0.015 for each post of the thread."
+	return 0.015 * float64(1+len(p.Thread)), "Every post of the thread costs $0.015."
 }

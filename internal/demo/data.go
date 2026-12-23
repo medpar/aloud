@@ -55,7 +55,7 @@ var history = []struct {
 	{"The repair café fixed 41 bikes last month. Thank you to everyone who held a wheel.", 5, []int{0, 1, 2, 7}},
 	{"A quiet hub is a happy hub. Here is how to hear the difference.", 3, []int{5, 6}},
 	{"We measured it: 23 minutes by bike, 31 by car, 38 by metro. Same start, same café.", 6, []int{0, 3, 4, 7}},
-	{"New colour, same frame. Signal yellow ships next week.", 2, []int{0, 1, 3}},
+	{"New colour, same frame. Moss green ships next week.", 2, []int{0, 1, 3}},
 	{"What we learned running the shop on repairs first and sales second for five years.", 0, []int{4}},
 	{"Lights on from four o'clock now. Both of them, please.", 1, []int{0, 7}},
 }
@@ -208,6 +208,11 @@ func future(ctx context.Context, a *app.App, profile string, accounts, pics []st
 		return &app.Actor{Kind: "agent", ID: k.ID, User: person.ID, Name: name, Role: "write", Review: review}
 	}
 	claude, codex := key("Claude Code", false), key("Codex", true)
+	for i, k := range []*app.Actor{claude, codex} {
+		if _, err := a.DB.W.ExecContext(ctx, "UPDATE api_keys SET last_used = ? WHERE id = ?", store.MS(a.Now().Add(-time.Duration(12+i*170)*time.Minute)), k.ID); err != nil {
+			return err
+		}
+	}
 
 	days, hour := []app.Slot{}, "09:00"
 	for d := 1; d <= 5; d++ {
@@ -239,8 +244,8 @@ func future(ctx context.Context, a *app.App, profile string, accounts, pics []st
 		who *app.Actor
 		in  app.PostInput
 	}{
-		{claude, app.PostInput{Text: str("Signal yellow is here. Ten frames, numbered, built in the shop window all week."), To: to(0, 1, 2, 3, 7), At: str("tomorrow 09:00"), Media: pic(2),
-			Custom: custom("x", "Signal yellow is here. Ten frames, numbered, built in the window all week.")}},
+		{claude, app.PostInput{Text: str("Moss green is here. Ten frames, numbered, built in the shop window all week."), To: to(0, 1, 2, 3, 7), At: str("tomorrow 09:00"), Media: pic(2),
+			Custom: custom("x", "Moss green is here. Ten frames, numbered, built in the window all week.")}},
 		{claude, app.PostInput{Text: str("A five minute winter check anyone can do."), To: to(0, 3), At: str("tomorrow 17:30"), Thread: &thread}},
 		{claude, app.PostInput{Text: str("Sunday ride: flat, slow, 24 km. Meet at the shop at ten. Bring a friend who has not been on a bike in years."), To: to(1, 2, 3), At: soon(3, "10:00"), Media: pic(4)}},
 		{person, app.PostInput{Text: str("We close at two today for the team ride. The pump outside stays on."), To: to(0, 2, 3, 7), At: soon(1, "12:15")}},
@@ -304,7 +309,7 @@ func talks(now time.Time) {
 	world.Lock()
 	defer world.Unlock()
 	world.threads = map[string][]talk{}
-	chat("instagram", "lumen.bikes", 0, 190, "Hi! Do you have the yellow frame in a 52?", 174, ">Hi Noor. We have one 52 left from the first ten. Want us to hold it until Saturday?", 9, "Yes please! I can come by around noon.")
+	chat("instagram", "lumen.bikes", 0, 190, "Hi! Do you have the green frame in a 52?", 174, ">Hi Noor. We have one 52 left from the first ten. Want us to hold it until Saturday?", 9, "Yes please! I can come by around noon.")
 	note("instagram", "lumen.bikes", "c1", "d01", "Is the coffee good though?", 2, 26)
 	note("x", "lumenbikes", "c2", "d40", "Wipe the chain after every wet ride? My arms are tired just reading this.", 1, 41)
 	chat("facebook", "lumenbikes", 3, 320, "Hello, my daughter's wheel makes a clicking sound. Can I bring it in without an appointment?", 300, ">Of course. Mornings are quieter, and it usually takes ten minutes.", 61, "Perfect, see you tomorrow.")
@@ -317,9 +322,9 @@ func talks(now time.Time) {
 // poster draws a simple picture, so the demo needs no photos.
 func poster(kind int) []byte {
 	const n = 1080
-	pal := [][3]color.RGBA{{}, {rgb(0x23, 0x3d, 0x4d), rgb(0xe8, 0xee, 0xf1), rgb(0xf6, 0xc4, 0x45)}, {rgb(0xf6, 0xc4, 0x45), rgb(0x1f, 0x2a, 0x30), rgb(0xff, 0xff, 0xff)},
-		{rgb(0xdf, 0xe5, 0xe8), rgb(0x1f, 0x2a, 0x30), rgb(0xd9, 0x4f, 0x30)}, {rgb(0x2f, 0x6f, 0x73), rgb(0xf2, 0xf5, 0xf3), rgb(0xf6, 0xc4, 0x45)},
-		{rgb(0xd9, 0x4f, 0x30), rgb(0xfb, 0xf4, 0xee), rgb(0x1f, 0x2a, 0x30)}, {rgb(0x1f, 0x2a, 0x30), rgb(0x8f, 0xb8, 0xc4), rgb(0xf6, 0xc4, 0x45)}}[kind]
+	white, black := rgb(0xec, 0xeb, 0xe6), rgb(0x2b, 0x2a, 0x27)
+	slate, sand, moss, brick := rgb(0x3f, 0x50, 0x5c), rgb(0xd3, 0xcd, 0xc0), rgb(0x3f, 0x6b, 0x52), rgb(0xa9, 0x45, 0x2f)
+	pal := [][3]color.RGBA{{}, {slate, white, sand}, {sand, black, moss}, {white, black, brick}, {rgb(0xb7, 0xc3, 0xc6), slate, brick}, {brick, white, black}, {black, rgb(0x6d, 0x77, 0x79), sand}}[kind]
 	img := image.NewRGBA(image.Rect(0, 0, n, n))
 	draw.Draw(img, img.Bounds(), image.NewUniform(pal[0]), image.Point{}, draw.Src)
 	fill := func(c color.RGBA, shape func(v *vector.Rasterizer)) {
