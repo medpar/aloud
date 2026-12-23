@@ -60,7 +60,7 @@ func main() {
 	}
 	for _, n := range all {
 		fmt.Printf("\n## %s\n\n", n.Name)
-		fill := strings.NewReplacer("{callback}", "`https://your-address/connect/callback`", "{webhook}", "`https://your-address/hooks/"+n.ID+"`", "{verify}", "shown in Vocero", "<", "&lt;",
+		fill := strings.NewReplacer("{callback}", "`https://your-address/connect/callback`", "{webhook}", "`https://your-address/hooks/"+n.ID+"`", "{verify}", "shown in Vocero", "<", "&lt;", "@[Name](urn:li:organization:123)", "`@[Name](urn:li:organization:123)`",
 			"return here", "return to Vocero", "secret here", "secret into Vocero", "secret key here", "secret key into Vocero", "from the Auth tab here", "from the Auth tab into Vocero", " here", " in Vocero")
 		for i, s := range n.Setup {
 			fmt.Printf("%d. %s\n", i+1, fill.Replace(s))

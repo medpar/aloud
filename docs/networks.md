@@ -136,7 +136,7 @@ The link: [www.linkedin.com/developers/apps](https://www.linkedin.com/developers
 - The Community Management API starts in a development tier with 100 requests per member and 500 per app each day, and reading comments and statistics counts too. The full tier needs a second review.
 - LinkedIn access lasts 60 days. Only apps that LinkedIn approved for refresh tokens renew it, so with other apps you reconnect every two months.
 - LinkedIn does not add a preview to links in the text. Fill in Link card to show one.
-- To mention someone write @[Name](urn:li:organization:123), with the name exactly as it is on LinkedIn.
+- To mention someone write `@[Name](urn:li:organization:123)`, with the name exactly as it is on LinkedIn.
 - LinkedIn does not let apps read the comments on personal profiles.
 - LinkedIn's terms allow storing other people's comments for 48 hours and their names for 24 hours.
 
