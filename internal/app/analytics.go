@@ -303,13 +303,18 @@ type Report struct {
 	BestTimes []Slotted      `json:"bestTimes" doc:"Hours of the week when posts did best, over the last 90 days. Empty until there are 10 posts."`
 }
 
-func (a *App) period(ctx context.Context, q StatsQuery) (from, until time.Time, tz *time.Location, err error) {
-	tz = time.UTC
-	if p, e := a.Profile(ctx, q.Profile); e == nil {
-		if l, e := time.LoadLocation(p.Timezone); e == nil {
-			tz = l
+// zone is the timezone of a profile, or of the first one.
+func (a *App) zone(ctx context.Context, profile string) *time.Location {
+	if p, err := a.Profile(ctx, profile); err == nil {
+		if tz, err := time.LoadLocation(p.Timezone); err == nil {
+			return tz
 		}
 	}
+	return time.UTC
+}
+
+func (a *App) period(ctx context.Context, q StatsQuery) (from, until time.Time, tz *time.Location, err error) {
+	tz = a.zone(ctx, q.Profile)
 	now := a.Now().In(tz)
 	last := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, tz)
 	if q.Until != "" {

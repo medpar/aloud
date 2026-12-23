@@ -219,6 +219,9 @@ func future(ctx context.Context, a *app.App, profile string, accounts, pics []st
 		return err
 	}
 	str := func(s string) *string { return &s }
+	soon := func(days int, clock string) *string {
+		return str(a.Now().AddDate(0, 0, days).Format(time.DateOnly) + " " + clock)
+	}
 	to := func(i ...int) *app.Strings {
 		var out app.Strings
 		for _, v := range i {
@@ -239,11 +242,11 @@ func future(ctx context.Context, a *app.App, profile string, accounts, pics []st
 		{claude, app.PostInput{Text: str("Signal yellow is here. Ten frames, numbered, built in the shop window all week."), To: to(0, 1, 2, 3, 7), At: str("tomorrow 09:00"), Media: pic(2),
 			Custom: custom("x", "Signal yellow is here. Ten frames, numbered, built in the window all week.")}},
 		{claude, app.PostInput{Text: str("A five minute winter check anyone can do."), To: to(0, 3), At: str("tomorrow 17:30"), Thread: &thread}},
-		{claude, app.PostInput{Text: str("Sunday ride: flat, slow, 24 km. Meet at the shop at ten. Bring a friend who has not been on a bike in years."), To: to(1, 2, 3), At: str("in 3d"), Media: pic(4)}},
-		{person, app.PostInput{Text: str("We close at two on the 24th and open again on the 27th. The pump outside stays on."), To: to(0, 2, 3, 7), At: str("in 1d")}},
-		{codex, app.PostInput{Text: str("41 bikes fixed, 3 beyond saving, 0 thrown away. The repair café in numbers."), To: to(0, 1, 7), At: str("in 2d"), Media: pic(5)}},
-		{codex, app.PostInput{Text: str("Every commute this year, on one map. 11,204 km from the seven of us."), To: to(0, 3), At: str("in 5d"), Media: pic(6)}},
-		{claude, app.PostInput{Text: str("Gift cards that pay for a full service. Printed on old race numbers."), To: to(1, 2), At: str("in 4d"), Media: pic(1)}},
+		{claude, app.PostInput{Text: str("Sunday ride: flat, slow, 24 km. Meet at the shop at ten. Bring a friend who has not been on a bike in years."), To: to(1, 2, 3), At: soon(3, "10:00"), Media: pic(4)}},
+		{person, app.PostInput{Text: str("We close at two today for the team ride. The pump outside stays on."), To: to(0, 2, 3, 7), At: soon(1, "12:15")}},
+		{codex, app.PostInput{Text: str("41 bikes fixed, 3 beyond saving, 0 thrown away. The repair café in numbers."), To: to(0, 1, 7), At: soon(2, "11:00"), Media: pic(5)}},
+		{codex, app.PostInput{Text: str("Every commute this year, on one map. 11,204 km from the seven of us."), To: to(0, 3), At: soon(5, "18:00"), Media: pic(6)}},
+		{claude, app.PostInput{Text: str("Gift cards that pay for a full service. Printed on old race numbers."), To: to(1, 2), At: soon(4, "13:30"), Media: pic(1)}},
 		{claude, app.PostInput{Text: str("Ideas for January: a night ride, a wheel building evening, a swap table for kids' bikes. Which one first?"), To: to(3, 7)}},
 		{person, app.PostInput{Text: str("Notes for the spring launch. Ask Mia for the photos from the bridge."), To: to(2)}},
 	} {
@@ -254,8 +257,17 @@ func future(ctx context.Context, a *app.App, profile string, accounts, pics []st
 	ctx = app.As(ctx, person)
 	words := app.Trigger{Type: "comment", Platforms: []string{"instagram"}, Keywords: []string{"guide"}}
 	steps := []app.Step{{Type: "private_reply", Text: "Here is the winter check guide, {name}: https://example.com/winter-check"}, {Type: "reply", Text: "Sent it to your messages."}}
-	if _, err := a.SaveAutomation(ctx, app.AutomationInput{Name: str("Send the winter guide"), Trigger: &words, Steps: &steps}); err != nil {
+	guide, err := a.SaveAutomation(ctx, app.AutomationInput{Name: str("Send the winter guide"), Trigger: &words, Steps: &steps})
+	if err != nil {
 		return err
+	}
+	for i, p := range people[:4] {
+		at := a.Now().Add(-time.Duration(7+i*29) * time.Hour)
+		done := []app.RunLog{{Step: 0, Type: "private_reply", Did: "Sent a private message: Here is the winter check guide", OK: true, At: at}, {Step: 1, Type: "reply", Did: "Answered: Sent it to your messages.", OK: true, At: at}}
+		if _, err := a.DB.W.ExecContext(ctx, "INSERT INTO runs VALUES (?, ?, ?, 'done', 2, ?, ?, ?, ?)", store.ID("run"), guide.ID, p.ID, store.MS(at),
+			store.JSON(map[string]string{"name": p.Name, "text": "Guide please"}), store.JSON(done), store.MS(at)); err != nil {
+			return err
+		}
 	}
 	low := app.Trigger{Type: "post_failed"}
 	warn := []app.Step{{Type: "webhook", URL: "https://example.com/hooks/alerts"}}

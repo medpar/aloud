@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"slices"
@@ -218,11 +219,19 @@ func (s *Server) OpenAPI() schema {
 		"security": []any{schema{"key": []any{}}},
 		"components": schema{
 			"schemas":         d.defs,
-			"securitySchemes": schema{"key": schema{"type": "http", "scheme": "bearer", "description": "An API key from Settings, API keys. It starts with voc_."}},
+			"securitySchemes": schema{"key": schema{"type": "http", "scheme": "bearer", "description": "An API key made under Agents, New key. It starts with voc_."}},
 			"responses": schema{"Error": schema{"description": "What went wrong and how to fix it.", "content": schema{"application/json": schema{"schema": schema{
 				"type": "object", "properties": schema{"error": problem}, "required": []string{"error"}}}}}},
 		},
 	}
+}
+
+// Describe returns the description of the API without running a server.
+func Describe(url, version string) ([]byte, error) {
+	a := &app.App{URL: url, Version: version}
+	s := &Server{app: a}
+	s.ops = append(operations(a), s.files()...)
+	return json.MarshalIndent(s.OpenAPI(), "", "  ")
 }
 
 // check that every operation has what the documentation needs.

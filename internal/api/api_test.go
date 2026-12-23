@@ -226,6 +226,12 @@ func TestErrorsHelp(t *testing.T) {
 	w.do("POST", "/v1/posts", "", `{`).is(400)
 	w.do("GET", "/v1/posts?limit=abc", "", "").is(400)
 	w.do("GET", "/v1/nope", "", "").is(404)
+	w.do("POST", "/v1/posts", "", `{"text":"late","to":"x","at":"2030-05-02T23:30"}`).is(200)
+	for q, n := range map[string]int{"from=2030-05-02&until=2030-05-02": 1, "from=2030-05-03": 0, "from=2030-05-01&until=2030-05-01": 0, "until=2030-05-02T23:00&from=2030-05-02": 0} {
+		if got := len(w.do("GET", "/v1/posts?"+q, "", "").is(200).get("data").([]any)); got != n {
+			t.Errorf("%s: %d posts, want %d", q, got, n)
+		}
+	}
 	a = w.do("POST", "/v1/posts", "", `{"text":"`+strings.Repeat("a", 300)+`","to":["x","instagram"],"at":"now"}`).is(422)
 	if len(a.get("error.issues").([]any)) < 2 {
 		t.Errorf("want an issue per network: %s", a.body)

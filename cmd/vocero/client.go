@@ -605,10 +605,7 @@ func installSkill(_ context.Context, c *client, f *flags) error {
 	if err != nil {
 		return err
 	}
-	for _, dir := range []string{".claude", ".codex"} {
-		if _, err := os.Stat(filepath.Join(home, dir)); err != nil && dir != ".claude" {
-			continue
-		}
+	for _, dir := range []string{".claude", ".agents"} { // Claude Code, and Codex with others that follow it
 		path := filepath.Join(home, dir, "skills", "vocero", "SKILL.md")
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return err

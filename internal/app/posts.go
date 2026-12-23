@@ -299,8 +299,8 @@ type PostQuery struct {
 	Platform string `query:"platform"`
 	Tag      string `query:"tag"`
 	Search   string `query:"q" doc:"Text to find."`
-	From     string `query:"from" doc:"Posts going out at or after this time."`
-	Until    string `query:"until" doc:"Posts going out before this time."`
+	From     string `query:"from" doc:"Posts going out from this day or time, such as 2027-01-15."`
+	Until    string `query:"until" doc:"Posts going out until this day, included, or before this time."`
 	Cursor   string `query:"cursor"`
 	Limit    int    `query:"limit" doc:"1 to 200. Default 50."`
 }
@@ -338,9 +338,16 @@ func (a *App) ListPosts(ctx context.Context, q PostQuery) (*List[Post], error) {
 	}
 	for _, b := range []struct{ v, cond, field string }{{q.From, "scheduled_at >= ?", "from"}, {q.Until, "scheduled_at < ? AND scheduled_at > 0", "until"}} {
 		if b.v != "" {
-			t, err := ParseWhen(b.v, a.Now(), time.UTC)
+			tz := a.zone(ctx, q.Profile)
+			t, err := time.ParseInLocation(time.DateOnly, b.v, tz)
+			if err == nil && b.field == "until" {
+				t = t.AddDate(0, 0, 1)
+			}
 			if err != nil {
-				return nil, bad(b.field, "%q is not a time.", b.v)
+				t, err = ParseWhen(b.v, a.Now(), tz)
+			}
+			if err != nil {
+				return nil, bad(b.field, "%q is not a day or a time.", b.v).with("Write it as 2027-01-15 or 2027-01-15T09:00.")
 			}
 			and(b.cond, store.MS(t))
 		}

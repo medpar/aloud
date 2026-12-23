@@ -1,0 +1,15 @@
+{
+  "name": "vocero-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

@@ -71,8 +71,7 @@ func (provider) Info() social.Info {
 			{Key: "paid_partnership", Label: "Paid partnership", Type: "bool", Help: "Discloses that the post is a paid promotion."},
 		},
 		Setup: []string{
-			"Free way: connect your X account at buffer.com, create an API key at publish.buffer.com/settings/api and paste it when you connect X here. No developer app is needed.",
-			"Official way: open console.x.com, sign in with X and accept the developer agreement.",
+			"Open console.x.com, sign in with X and accept the developer agreement.",
 			"Create an app under Apps, then open its user authentication settings.",
 			"Choose Read and write and Direct message as permissions, and Web App, Automated App or Bot as the type of app.",
 			"Enter {callback} as the callback URL and your site as the website URL.",

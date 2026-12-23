@@ -25,7 +25,7 @@ func (s *Server) Guide() string {
 - MCP server: %s/mcp (sign in, or send an API key as a bearer token)
 - REST API: %s/v1, described in %s/openapi.json
 - Skill for agents: %s/skill.md
-- Key: Authorization: Bearer voc_… Create one in Settings, API keys.
+- Key: Authorization: Bearer voc_… Create one under Agents, New key.
 
 ## The one request that matters
 

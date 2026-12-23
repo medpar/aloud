@@ -12,6 +12,7 @@ import (
 
 	_ "time/tzdata" // the container image has no timezone files
 
+	"github.com/medpar/vocero/internal/api"
 	_ "github.com/medpar/vocero/internal/social/all"
 )
 
@@ -24,6 +25,7 @@ Server
   vocero serve                      Start the server
   vocero demo                       Try it with sample data and simulated networks
   vocero backup FILE                Copy the database while it runs
+  vocero openapi                    Print the description of the API
   vocero password EMAIL             Set a new password for someone locked out
 
 Use it from a terminal or an agent
@@ -74,6 +76,13 @@ func run(ctx context.Context, args []string) error {
 		return backup(ctx, rest)
 	case "password":
 		return password(ctx, rest)
+	case "openapi":
+		b, err := api.Describe("http://localhost:4180", version)
+		if err != nil {
+			return err
+		}
+		fmt.Println(string(b))
+		return nil
 	case "version", "--version", "-v":
 		fmt.Println("vocero " + version)
 		return nil

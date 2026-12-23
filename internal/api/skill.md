@@ -13,7 +13,7 @@ Vocero is the user's own server at {{url}}. It publishes to their social media a
 2. Otherwise use the `vocero` command if it is installed (`vocero accounts` proves it works).
 3. Otherwise call the REST API at {{url}}/v1 with `Authorization: Bearer $VOCERO_KEY`. {{url}}/llms.txt lists every endpoint.
 
-If none works, ask the user to create a key in Settings, API keys, and to set `VOCERO_KEY`. Never print the key.
+If none works, ask the user to create a key under Agents, New key, and to set `VOCERO_KEY`. Never print the key.
 
 ## Post
 
