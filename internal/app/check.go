@@ -104,7 +104,7 @@ func (a *App) check(ctx context.Context, x *Account, c content) (issues []Issue)
 	if coster, ok := p.(social.Coster); ok {
 		usd, why := coster.Cost(&social.Account{Platform: x.Platform, Meta: x.meta}, costPost(c))
 		if usd > 0 {
-			add("warning", "cost", "", "%s charges $%.3f for this post: %s", info.Name, usd, why)
+			add("warning", "cost", "", "%s charges %s for this post: %s", info.Name, social.Dollars(usd), why)
 			if most := x.Settings.MonthlyCap; most != nil {
 				if spent := a.spent(ctx, x.ID); spent+usd > *most {
 					fail("cost", "Raise the cap in the account's settings, or wait for next month.", "%s has spent $%.2f of its $%.2f monthly cap, so this post cannot go out.", x.label(), spent, *most)

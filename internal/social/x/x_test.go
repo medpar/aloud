@@ -237,7 +237,7 @@ func TestCost(t *testing.T) {
 	if want := 0.2 + 2*0.015 + 0.005; usd < want-1e-9 || usd > want+1e-9 {
 		t.Fatal(usd)
 	}
-	if want := "1 post with a link at $0.200, 2 posts at $0.015, 1 image description at $0.005. Without links it would cost $0.050."; why != want {
+	if want := "1 post with a link at $0.20, 2 posts at $0.015, 1 image description at $0.005. Without links it would cost $0.05."; why != want {
 		t.Fatal(why)
 	}
 	if usd, _ := (provider{}).Cost(relayed(), p); usd != 0 {

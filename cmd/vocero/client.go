@@ -21,6 +21,7 @@ import (
 
 	"github.com/medpar/vocero/internal/api"
 	"github.com/medpar/vocero/internal/app"
+	"github.com/medpar/vocero/internal/social"
 )
 
 type command struct {
@@ -304,7 +305,7 @@ func printPost(p app.Post) {
 	}
 	issues(p.Issues)
 	if p.Cost > 0 {
-		fmt.Printf("  This costs about $%.3f.\n", p.Cost)
+		fmt.Printf("  This costs about %s.\n", social.Dollars(p.Cost))
 	}
 }
 

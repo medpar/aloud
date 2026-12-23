@@ -66,6 +66,8 @@ CREATE TABLE posts (
 CREATE UNIQUE INDEX posts_idem ON posts (idem) WHERE idem IS NOT NULL;
 CREATE INDEX posts_when ON posts (status, scheduled_at);
 CREATE INDEX posts_time ON posts (scheduled_at);
+-- The order of every list of posts. It must match postTime in internal/app/posts.go to the letter.
+CREATE INDEX posts_order ON posts (CASE WHEN published_at > 0 THEN published_at WHEN scheduled_at > 0 THEN scheduled_at ELSE updated_at END, id);
 CREATE TABLE targets (
   id TEXT PRIMARY KEY, post_id TEXT NOT NULL REFERENCES posts ON DELETE CASCADE, account_id TEXT NOT NULL REFERENCES accounts ON DELETE CASCADE,
   platform TEXT NOT NULL, custom TEXT NOT NULL DEFAULT '', status TEXT NOT NULL, due_at INTEGER NOT NULL DEFAULT 0,

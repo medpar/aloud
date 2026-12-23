@@ -220,7 +220,16 @@ func (s *Server) tool(ctx context.Context, name string, args map[string]json.Raw
 		if (o.name == "list_posts" || o.name == "list_inbox") && args["limit"] == nil { // long lists fill the agent's context
 			args["limit"] = json.RawMessage("10")
 		}
+		if o.name == "get_stats" && args["limit"] == nil {
+			args["limit"] = json.RawMessage("5")
+		}
 		out, err = s.Invoke(ctx, name, args)
+		if r, ok := out.(*app.Report); ok && r != nil {
+			r.BestTimes = r.BestTimes[:min(len(r.BestTimes), 8)]
+			if len(r.Days) > 14 {
+				r.Days = []app.Day{}
+			}
+		}
 		if list, ok := out.([]app.Platform); ok {
 			for i := range list { // agents write posts; connecting is for people
 				p := &list[i]

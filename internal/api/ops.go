@@ -182,7 +182,8 @@ func operations(a *app.App) []*op {
 		do("get_contact", "GET /v1/contacts/{id}", "Inbox", r, "One contact", one(a.Contact)),
 		do("update_contact", "PATCH /v1/contacts/{id}", "Inbox", w, "Tag, annotate or mute a contact", a.UpdateContact),
 
-		do("get_stats", "GET /v1/stats", "Analytics", r, "Results of a period: totals, days, accounts, best posts and best times", a.Stats).pin(),
+		do("get_stats", "GET /v1/stats", "Analytics", r, "Results of a period: totals, days, accounts, best posts and best times", a.Stats).
+			more("Best times come best first. Through MCP, periods over 14 days leave out the single days.").pin(),
 
 		do("list_automations", "GET /v1/automations", "Automations", r, "Automations", get(a.ListAutomations)),
 		do("get_automation", "GET /v1/automations/{id}", "Automations", r, "One automation", one(a.Automation)),

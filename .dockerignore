@@ -1,0 +1,9 @@
+*
+!cmd
+!internal
+!ui
+!go.mod
+!go.sum
+ui/node_modules
+internal/web/dist/assets
+internal/web/dist/*.gz

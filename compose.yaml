@@ -1,0 +1,19 @@
+services:
+  vocero:
+    build: .
+    image: ghcr.io/medpar/vocero:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4180:4180" # put a reverse proxy with HTTPS in front
+    environment:
+      VOCERO_URL: http://localhost:4180 # the address people and networks use
+    volumes:
+      - vocero:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
+volumes:
+  vocero:

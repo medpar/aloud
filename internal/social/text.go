@@ -2,6 +2,7 @@ package social
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -103,3 +104,8 @@ func Hashtags(s string) []string {
 }
 
 var hashtag = regexp.MustCompile(`(?:^|\s)#([\p{L}\p{N}_]+)`)
+
+// Dollars writes a price the short way: $0.20, $0.015.
+func Dollars(v float64) string {
+	return "$" + strings.TrimSuffix(strconv.FormatFloat(v, 'f', 3, 64), "0")
+}

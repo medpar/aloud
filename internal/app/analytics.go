@@ -300,7 +300,7 @@ type Report struct {
 	Days      []Day          `json:"days"`
 	Accounts  []AccountStats `json:"accounts"`
 	Posts     []PostStats    `json:"posts" doc:"Best posts of the period."`
-	BestTimes []Slotted      `json:"bestTimes" doc:"Hours of the week when posts did best, over the last 90 days. Empty until there are 10 posts."`
+	BestTimes []Slotted      `json:"bestTimes" doc:"Hours of the week, best first, from the last 90 days. Empty until there are 10 posts."`
 }
 
 // zone is the timezone of a profile, or of the first one.

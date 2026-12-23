@@ -210,13 +210,13 @@ function weeks(r: Report) {
 function Times({ r }: { r: Report }) {
   const cell = new Map(r.bestTimes.map((t) => [`${t.day} ${t.hour}`, t]))
   const max = Math.max(...r.bestTimes.map((t) => t.averageEngagement))
-  const best = [...r.bestTimes].filter((t) => t.posts > 1 || r.bestTimes.every((x) => x.posts < 2)).sort((a, b) => b.averageEngagement - a.averageEngagement).slice(0, 3)
+  const best = r.bestTimes.slice(0, 3) // the server ranks them, so one lucky post does not win
   const names = dayNames()
   const hour = (h: number) => time(`2027-01-03T${String(h).padStart(2, '0')}:00:00Z`, 'UTC')
   return (
     <section class="stack sideways">
       <h2>When your posts do best</h2>
-      <p class="soft">Average engagement by the hour a post went out, over the last 90 days. The best {many(best.length, 'hour')} in yellow.</p>
+      <p class="soft">Average engagement by the hour a post went out, over the last 90 days. Yellow marks the {best.length} best, allowing for the size of each account.</p>
       <div class="heat" role="table" aria-label="Average engagement by day and hour">
         <span />
         {Array.from({ length: 24 }, (_, h) => <span key={h} class="hour">{h % 3 === 0 ? hour(h) : ''}</span>)}

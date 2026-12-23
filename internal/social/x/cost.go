@@ -45,18 +45,18 @@ func (provider) Cost(a *social.Account, p *social.Post) (float64, string) {
 	}
 	var why []string
 	if linked > 0 {
-		why = append(why, fmt.Sprintf("%s with a link at $%.3f", plural(linked, "post"), priceLinkPost))
+		why = append(why, plural(linked, "post")+" with a link at "+social.Dollars(priceLinkPost))
 	}
 	if plain > 0 {
-		why = append(why, fmt.Sprintf("%s at $%.3f", plural(plain, "post"), pricePost))
+		why = append(why, plural(plain, "post")+" at "+social.Dollars(pricePost))
 	}
 	if alts > 0 {
-		why = append(why, fmt.Sprintf("%s at $%.3f", plural(alts, "image description"), priceAltText))
+		why = append(why, plural(alts, "image description")+" at "+social.Dollars(priceAltText))
 	}
 	usd := float64(linked)*priceLinkPost + float64(plain)*pricePost + float64(alts)*priceAltText
 	s := strings.Join(why, ", ") + "."
 	if linked > 0 {
-		s += fmt.Sprintf(" Without links it would cost $%.3f.", usd-float64(linked)*(priceLinkPost-pricePost))
+		s += " Without links it would cost " + social.Dollars(usd-float64(linked)*(priceLinkPost-pricePost)) + "."
 	}
 	return usd, s
 }
