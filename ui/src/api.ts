@@ -93,9 +93,11 @@ export function useData<T>(path: string | null | false | undefined): Data<T> {
     const f = () => draw((n) => n + 1)
     e.watch.add(f)
     if (e.old) void ask(path, e)
+    else if (e.data !== shown?.data || e.error !== shown?.error) f() // it came after drawing and before watching
     return () => void e.watch.delete(f)
   }, [path])
   const e = path ? kept.get(path) : undefined
+  const shown = e && { data: e.data, error: e.error }
   return { data: e?.data, error: e?.error, loading: !!path && !e?.data && !e?.error }
 }
 
@@ -118,6 +120,7 @@ export function usePages<T>(path: string) {
     if (!cursor) break
   }
   const key = paths.join(' ')
+  const shown = { data: last?.data, error: last?.error }
   useEffect(() => {
     const f = () => draw((n) => n + 1)
     const list = paths.map((p) => [p, entry(p)] as const)
@@ -125,6 +128,7 @@ export function usePages<T>(path: string) {
       e.watch.add(f)
       if (e.old) void ask(p, e)
     }
+    if (last?.data !== shown.data || last?.error !== shown.error) f()
     return () => list.forEach(([, e]) => e.watch.delete(f))
   }, [key])
   const more = useCallback(() => setCount((n) => n + 1), [])
