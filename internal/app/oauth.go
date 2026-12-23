@@ -60,13 +60,21 @@ func okRedirect(s string) bool {
 }
 
 // RegisterClient stores a client that cannot publish its own metadata (RFC 7591).
-func (a *App) RegisterClient(ctx context.Context, c OAuthClient) (*OAuthClient, error) {
-	if len(c.Redirects) == 0 || len(c.Redirects) > 20 || slices.ContainsFunc(c.Redirects, func(r string) bool { return !okRedirect(r) }) {
+// Anyone may do this, so there is a limit per address, and of the programs that
+// nobody gave access to only the latest are kept.
+func (a *App) RegisterClient(ctx context.Context, c OAuthClient, from string) (*OAuthClient, error) {
+	if !a.tries.take("register:"+from, 20, a.Now()) {
+		return nil, oauthErr("temporarily_unavailable", "Too many apps were registered from this address. Wait 15 minutes.")
+	}
+	if len(c.Redirects) == 0 || len(c.Redirects) > 20 || slices.ContainsFunc(c.Redirects, func(r string) bool { return len(r) > 1000 || !okRedirect(r) }) {
 		return nil, oauthErr("invalid_redirect_uri", "Send redirect_uris that use https, localhost or the app's own scheme.")
 	}
 	c.ID = store.ID("app")
 	c.Name = social.Truncate(cmp.Or(strings.TrimSpace(c.Name), "An app"), 80)
 	_, err := a.DB.W.ExecContext(ctx, "INSERT INTO oauth_clients VALUES (?, ?, ?, ?)", c.ID, c.Name, store.JSON(c.Redirects), a.now())
+	if err == nil {
+		_, err = a.DB.W.ExecContext(ctx, "DELETE FROM oauth_clients WHERE id IN (SELECT id FROM oauth_clients WHERE id NOT IN (SELECT client FROM api_keys) ORDER BY id DESC LIMIT -1 OFFSET 200)")
+	}
 	return &c, err
 }
 
@@ -94,9 +102,7 @@ func (a *App) client(ctx context.Context, id string) (*OAuthClient, error) {
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", social.UserAgent)
-	client := netguard.Client(false)
-	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	res, err := client.Do(req)
+	res, err := netguard.Client(false).Do(req)
 	if err != nil {
 		return nil, wrong
 	}

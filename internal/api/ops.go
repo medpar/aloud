@@ -28,6 +28,7 @@ type op struct {
 	detail    string // more for people and agents than fits in the summary
 	pinned    bool   // offered to agents directly, not only through search
 	workspace bool   // touches everything, so keys limited to profiles cannot use it
+	unwatched bool   // could lift the approval a key needs, so such keys cannot use it
 	danger    bool   // cannot be undone
 
 	raw    http.HandlerFunc // for files and streams
@@ -81,6 +82,7 @@ func (o *op) more(s string) *op { o.detail = s; return o }
 func (o *op) pin() *op          { o.pinned = true; return o }
 func (o *op) all() *op          { o.workspace = true; return o }
 func (o *op) final() *op        { o.danger = true; return o }
+func (o *op) trusted() *op      { o.unwatched = true; return o }
 
 type platformQuery struct {
 	Platform string `query:"platform" doc:"Only this network, such as x or instagram."`
@@ -185,8 +187,8 @@ func operations(a *app.App) []*op {
 		do("get_stats", "GET /v1/stats", "Analytics", r, "Results of a period: totals, days, accounts, best posts and best times", a.Stats).
 			more("Best times come best first. Through MCP, periods over 14 days leave out the single days.").pin(),
 
-		do("list_automations", "GET /v1/automations", "Automations", r, "Automations", get(a.ListAutomations)),
-		do("get_automation", "GET /v1/automations/{id}", "Automations", r, "One automation", one(a.Automation)),
+		do("list_automations", "GET /v1/automations", "Automations", r, "Automations", get(a.ListAutomations)).all(),
+		do("get_automation", "GET /v1/automations/{id}", "Automations", r, "One automation", one(a.Automation)).all(),
 		do("create_automation", "POST /v1/automations", "Automations", w, "Create an automation", a.SaveAutomation).all().
 			more(`Example, a private link for everyone who comments a word: {"trigger": {"type": "comment", "keywords": ["guide"]}, "steps": [{"type": "private_reply", "text": "Here it is, {name}: https://…"}, {"type": "reply", "text": "Sent you a message."}]}`),
 		do("update_automation", "PATCH /v1/automations/{id}", "Automations", w, "Change an automation or turn it on and off", a.SaveAutomation).all(),
@@ -206,13 +208,15 @@ func operations(a *app.App) []*op {
 		do("redeliver", "POST /v1/deliveries/{id}/retry", "Webhooks", ad, "Send a logged event again", one(a.Redeliver)).all(),
 
 		do("list_keys", "GET /v1/keys", "Workspace", ad, "API keys and connected apps", get(a.ListKeys)).all(),
-		do("create_key", "POST /v1/keys", "Workspace", ad, "Create an API key", a.CreateKey).all(),
-		do("update_key", "PATCH /v1/keys/{id}", "Workspace", ad, "Change an API key", a.UpdateKey).all(),
-		do("delete_key", "DELETE /v1/keys/{id}", "Workspace", ad, "Revoke an API key", drop(a.DeleteKey)).all().final(),
+		do("create_key", "POST /v1/keys", "Workspace", ad, "Create an API key", a.CreateKey).all().trusted(),
+		do("update_key", "PATCH /v1/keys/{id}", "Workspace", ad, "Change an API key", a.UpdateKey).all().trusted(),
+		do("delete_key", "DELETE /v1/keys/{id}", "Workspace", ad, "Revoke an API key", drop(a.DeleteKey)).all().trusted().final(),
 		do("list_members", "GET /v1/members", "Workspace", ad, "People in the workspace", get(a.ListMembers)).all(),
-		do("invite_member", "POST /v1/invites", "Workspace", ad, "Make an invite link", a.Invite).all(),
-		do("update_member", "PATCH /v1/members/{id}", "Workspace", ow, "Change someone's role", act(a.SetRole)).all(),
-		do("remove_member", "DELETE /v1/members/{id}", "Workspace", ad, "Remove someone and the keys they made", drop(a.RemoveMember)).all().final(),
+		do("invite_member", "POST /v1/invites", "Workspace", ad, "Make an invite link", a.Invite).all().trusted(),
+		do("list_invites", "GET /v1/invites", "Workspace", ad, "Invites that nobody used yet", get(a.ListInvites)).all(),
+		do("delete_invite", "DELETE /v1/invites/{id}", "Workspace", ad, "Cancel an invite", drop(a.DeleteInvite)).all().trusted().final(),
+		do("update_member", "PATCH /v1/members/{id}", "Workspace", ow, "Change someone's role", act(a.SetRole)).all().trusted(),
+		do("remove_member", "DELETE /v1/members/{id}", "Workspace", ad, "Remove someone and the keys they made", drop(a.RemoveMember)).all().trusted().final(),
 		do("get_settings", "GET /v1/settings", "Workspace", r, "Workspace settings", get(a.GetSettings)),
 		do("update_settings", "PATCH /v1/settings", "Workspace", ad, "Change workspace settings", a.SaveSettings).all(),
 		do("list_activity", "GET /v1/activity", "Workspace", r, "Who did what", a.ListActivity).all(),
@@ -235,6 +239,9 @@ func (o *op) allowed(x *app.Actor) error {
 	}
 	if o.workspace && x.Limited() {
 		return &app.Error{Status: 403, Code: "forbidden", Message: "This key is limited to some profiles, and this affects the whole workspace.", Fix: "Use a key that is not limited."}
+	}
+	if o.unwatched && x.Review {
+		return &app.Error{Status: 403, Code: "forbidden", Message: "Posts from this key need approval, so it cannot give access to anyone.", Fix: "A person has to do this in Settings."}
 	}
 	return nil
 }

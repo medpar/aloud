@@ -36,6 +36,7 @@ type DB struct {
 	Dir  string
 	seal cipher.AEAD
 	root []byte
+	lock *os.File
 }
 
 // Open opens or creates the database in dir. key protects tokens; when empty,
@@ -72,9 +73,34 @@ func Open(dir, key string) (*DB, error) {
 	return db, nil
 }
 
+// Own makes this program the only one that works with the data folder. Two at
+// once would publish everything twice. The one before may need a moment to stop.
+func (d *DB) Own(ctx context.Context) error {
+	f, err := os.OpenFile(filepath.Join(d.Dir, "lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return err
+	}
+	for range 40 {
+		if err = lock(f); err == nil {
+			d.lock = f // held until the program ends
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+	f.Close()
+	return fmt.Errorf("another Vocero is using %s. Stop it first, because both would publish the same posts", d.Dir)
+}
+
 // Close checkpoints and closes the database.
 func (d *DB) Close() error {
 	d.R.Close()
+	if d.lock != nil {
+		defer d.lock.Close()
+	}
 	_, _ = d.W.Exec("PRAGMA wal_checkpoint(TRUNCATE)")
 	return d.W.Close()
 }

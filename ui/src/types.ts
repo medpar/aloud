@@ -296,6 +296,13 @@ export interface ok {
   ok: boolean
 }
 
+export interface OpenInvite {
+  by: string
+  expiresAt: string
+  id: string
+  role: string
+}
+
 export interface Overview {
   accounts: number
   accountsToReconnect: number
@@ -430,6 +437,7 @@ export interface Repeat {
   count?: number
   done?: number
   every?: number
+  from?: string
   unit: string
   until?: string
   variations?: string[]

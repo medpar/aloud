@@ -254,8 +254,20 @@ func (a *App) charges(x *Account) bool {
 func (a *App) spent(ctx context.Context, account string) (usd float64) {
 	n := a.Now()
 	month := time.Date(n.Year(), n.Month(), 1, 0, 0, 0, 0, time.UTC)
-	_ = a.DB.R.QueryRowContext(ctx, "SELECT coalesce(sum(cost), 0) FROM targets WHERE account_id = ? AND published_at >= ?", account, store.MS(month)).Scan(&usd)
+	_ = a.DB.R.QueryRowContext(ctx, "SELECT coalesce(sum(usd), 0) FROM spending WHERE account_id = ? AND at >= ?", account, store.MS(month)).Scan(&usd)
 	return
+}
+
+// spend records what a network charged for something. It is kept apart from
+// posts, so that deleting a post does not give its money back.
+func (a *App) spend(ctx context.Context, x *Account, what string, usd float64) {
+	if usd == 0 {
+		return
+	}
+	_, err := a.DB.W.ExecContext(context.WithoutCancel(ctx), "INSERT INTO spending VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET usd = max(usd, excluded.usd)", x.ID, what, usd, a.now())
+	if err != nil {
+		a.Log.Error("saving a cost", "account", x.ID, "err", err)
+	}
 }
 
 // AccountInput changes an account.
@@ -365,7 +377,20 @@ func (a *App) ListGroups(ctx context.Context) ([]Group, error) {
 		store.Into(ids, &g.Accounts)
 		out = append(out, g)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil || !Who(ctx).Limited() {
+		return out, err
+	}
+	// A limited key sees its own accounts, and no group without them.
+	mine, err := a.ListAccounts(ctx, AccountQuery{})
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		out[i].Accounts = slices.DeleteFunc(out[i].Accounts, func(id string) bool {
+			return !slices.ContainsFunc(mine, func(x Account) bool { return x.ID == id })
+		})
+	}
+	return slices.DeleteFunc(out, func(g Group) bool { return len(g.Accounts) == 0 }), nil
 }
 
 // SaveGroup creates or changes a group.
@@ -872,7 +897,9 @@ func (a *App) renew(ctx context.Context, x *Account, sa *social.Account) error {
 			return nil
 		}
 	}
-	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	// The network may void the old permission as soon as it hears this, so
+	// finish and save it even if the caller gives up.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 	defer cancel()
 	t, err := r.Refresh(ctx, sa)
 	if err != nil {
@@ -891,7 +918,6 @@ func (a *App) renew(ctx context.Context, x *Account, sa *social.Account) error {
 		t.Scopes = sa.Token.Scopes
 	}
 	sa.Token = t
-	// The old refresh token may already be void: save even if the caller gave up.
 	_, err = a.DB.W.ExecContext(context.WithoutCancel(ctx), "UPDATE accounts SET token = ?, token_expires = ?, refresh_at = 0 WHERE id = ?", a.DB.Seal(t), store.MS(t.ExpiresAt), x.ID)
 	return err
 }

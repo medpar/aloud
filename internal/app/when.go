@@ -243,7 +243,8 @@ func (a *App) freeSlots(ctx context.Context, q *Queue, n int) ([]time.Time, erro
 	out := []time.Time{}
 	start := a.Now().In(tz)
 	for d := 0; d < 7*200 && len(out) < n; d++ {
-		day := time.Date(start.Year(), start.Month(), start.Day()+d, 0, 0, 0, 0, tz)
+		// Noon, because some countries skip midnight when clocks change.
+		day := time.Date(start.Year(), start.Month(), start.Day()+d, 12, 0, 0, 0, tz)
 		for _, s := range q.Slots {
 			if s.Day != int(day.Weekday()) {
 				continue

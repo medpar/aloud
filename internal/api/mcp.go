@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"io"
 	"net/http"
 	"reflect"
 	"slices"
@@ -69,9 +68,9 @@ func (s *Server) mcp(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, errSignIn)
 		return
 	}
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxJSON))
+	body, err := readAll(w, r, maxJSON)
 	if err != nil {
-		http.Error(w, "too large", http.StatusRequestEntityTooLarge)
+		s.fail(w, r, err)
 		return
 	}
 	var req rpcRequest

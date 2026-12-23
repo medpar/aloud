@@ -89,6 +89,7 @@ type Repeat struct {
 	Until      *time.Time `json:"until,omitempty" doc:"Stop after this time."`
 	Variations []string   `json:"variations,omitempty" doc:"Texts to rotate through, so the same words do not repeat."`
 	Done       int        `json:"done,omitempty" doc:"Posts made so far. Set by Vocero."`
+	From       *time.Time `json:"from,omitempty" doc:"First time of the series. Set by Vocero."`
 }
 
 // ReviewState is where a post is in approval.
@@ -174,6 +175,7 @@ type Post struct {
 	Updated      time.Time                 `json:"updatedAt"`
 	PublishedAt  *time.Time                `json:"publishedAt,omitempty"`
 	media        []string
+	inLine       bool // holds the lock on free queue slots
 }
 
 const postColumns = `id, profile_id, status, text, media, thread, first_comment, options, tags, scheduled_at, timezone, queue_id, repeat, parent_id, review, author, author_kind, created_at, updated_at, published_at`
@@ -535,6 +537,13 @@ func (a *App) keepThread(ctx context.Context, in []ThreadPart) ([]ThreadPart, er
 	return out, nil
 }
 
+func (a *App) leaveLine(p *Post) {
+	if p.inLine {
+		p.inLine = false
+		a.queueing.Unlock()
+	}
+}
+
 // contentFor applies the overrides of one account.
 func (p *Post) contentFor(t *Target) content {
 	c := content{Text: p.Text, Media: p.media, Thread: p.Thread, FirstComment: p.FirstComment, Options: social.Options{}}
@@ -571,6 +580,7 @@ func (a *App) CreatePost(ctx context.Context, in PostInput) (*Post, error) {
 	if in.To == nil {
 		in.To = &Strings{}
 	}
+	defer a.leaveLine(p)
 	accounts, now, err := a.apply(ctx, p, in)
 	if err != nil {
 		return nil, err
@@ -760,6 +770,10 @@ func (a *App) apply(ctx context.Context, p *Post, in PostInput) (accounts []*Acc
 			if err != nil {
 				return nil, false, err
 			}
+			// One post at a time takes the next free slot, and leaves the line when
+			// it is saved. Two at once would take the same one.
+			a.queueing.Lock()
+			p.inLine = true
 			next, err := a.freeSlots(ctx, q, 1)
 			if err != nil {
 				return nil, false, err
@@ -786,6 +800,9 @@ func (a *App) apply(ctx context.Context, p *Post, in PostInput) (accounts []*Acc
 		if p.Repeat, err = cleanRepeat(in.Repeat, p.Repeat); err != nil {
 			return nil, false, err
 		}
+	}
+	if p.Repeat != nil && in.At != nil {
+		p.Repeat.From = nil // it counts from the new time on
 	}
 	if in.TrackLinks && !in.DryRun {
 		if err := a.shorten(ctx, p); err != nil {
@@ -816,9 +833,9 @@ func cleanRepeat(r, was *Repeat) (*Repeat, error) {
 	}
 	out := *r
 	out.Every = max(r.Every, 1)
-	out.Done = 0
+	out.Done, out.From = 0, nil
 	if was != nil {
-		out.Done = was.Done
+		out.Done, out.From = was.Done, was.From
 	}
 	if !slices.Contains([]string{"day", "week", "month"}, out.Unit) || out.Every > 366 {
 		return nil, bad("repeat", "Repeat every so many days, weeks or months, such as {\"every\": 2, \"unit\": \"week\"}.")
@@ -1026,6 +1043,7 @@ func (a *App) UpdatePost(ctx context.Context, in PostInput) (*Post, error) {
 		yes := true
 		in.Review = &yes
 	}
+	defer a.leaveLine(p)
 	accounts, now, err := a.apply(ctx, p, in)
 	if err != nil {
 		return nil, err

@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks'
 import { api, problem, refresh, useData } from '../api'
 import { when, zones } from '../format'
 import { can, theme, useMe, useOverview, useProfile, useTitle } from '../state'
-import type { Link, Member, Profile, Settings as Workspace } from '../types'
+import type { Link, Member, OpenInvite, Profile, Settings as Workspace } from '../types'
 import { act, askFor, Box, Btn, Input, Menu, Note, Pick, Seg, Shell } from '../ui'
 
 export function Settings() {
@@ -90,6 +90,7 @@ const role: Record<string, string> = { owner: 'Owner', admin: 'Admin', editor: '
 
 function People({ me, owner }: { me?: string; owner: boolean }) {
   const { data } = useData<Member[]>('/v1/members')
+  const { data: open } = useData<OpenInvite[]>('/v1/invites')
   const [invite, setInvite] = useState(false)
   const remove = async (m: Member) => {
     if ((await askFor({ title: `Remove ${m.name}?`, body: 'They cannot sign in any more, and the keys they made stop working.', yes: 'Remove', danger: true })) !== null) await act('DELETE', `/v1/members/${m.id}`, undefined, 'Removed', '/v1/members', '/v1/keys')
@@ -102,6 +103,13 @@ function People({ me, owner }: { me?: string; owner: boolean }) {
             <span class="grow cut"><span class="strong">{m.name}</span> <span class="soft">{m.email}</span></span>
             <span class="soft">{role[m.role]}</span>
             {m.id !== me && m.role !== 'owner' && <Menu label={`Actions for ${m.name}`} actions={[...(owner ? ['admin', 'editor', 'viewer'].filter((r) => r !== m.role).map((r) => ({ label: `Make ${r}`, do: () => act('PATCH', `/v1/members/${m.id}`, { role: r }, 'Changed', '/v1/members') })) : []), { label: 'Remove', danger: true, do: () => remove(m) }]} />}
+          </div>
+        ))}
+        {open?.map((v) => (
+          <div key={v.id}>
+            <span class="grow cut soft">Invite from {v.by}, open until {when(v.expiresAt)}</span>
+            <span class="soft">{role[v.role]}</span>
+            <Btn plain onClick={() => act('DELETE', `/v1/invites/${v.id}`, undefined, 'The link does not work any more', '/v1/invites')}>Cancel</Btn>
           </div>
         ))}
       </div>
@@ -123,7 +131,7 @@ function InviteBox({ close }: { close: () => void }) {
           <div class="row" style={{ justifyContent: 'flex-end' }}><Btn main onClick={close}>Done</Btn></div>
         </div>
       ) : (
-        <form onSubmit={async (e) => { e.preventDefault(); setLink(await act<Link>('POST', '/v1/invites', { role: as })) }}>
+        <form onSubmit={async (e) => { e.preventDefault(); setLink(await act<Link>('POST', '/v1/invites', { role: as }, undefined, '/v1/invites')) }}>
           <Pick label="What they can do" value={as} onInput={setAs} choices={roles} />
           <div class="row" style={{ justifyContent: 'flex-end' }}><Btn onClick={close}>Cancel</Btn><Btn type="submit" main>Create the link</Btn></div>
         </form>

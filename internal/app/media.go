@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -83,7 +84,7 @@ func (a *App) AddMedia(ctx context.Context, name string, r io.Reader) (*Media, e
 	}
 	sum := hex.EncodeToString(h.Sum(nil))
 	name = filepath.Base(strings.ReplaceAll(name, "\\", "/"))
-	if got, err := a.scanMedia(a.DB.R.QueryRowContext(ctx, "SELECT "+mediaColumns+" FROM media WHERE sha = ? AND purged = 0", sum)); err == nil {
+	if got, err := a.scanMedia(a.DB.R.QueryRowContext(ctx, "SELECT "+mediaColumns+" FROM media WHERE sha = ? AND owner = ? AND purged = 0", sum, owner(ctx))); err == nil {
 		return got, nil
 	}
 	m := &Media{ID: store.ID("med"), Name: name, Size: n, Created: a.Now()}
@@ -98,8 +99,8 @@ func (a *App) AddMedia(ctx context.Context, name string, r io.Reader) (*Media, e
 	if err := os.Rename(tmp.Name(), a.mediaPath(m.ID)); err != nil {
 		return nil, err
 	}
-	_, err = a.DB.W.ExecContext(ctx, "INSERT INTO media (id, kind, name, mime, size, width, height, seconds, sha, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-		m.ID, m.Kind, m.Name, m.Mime, m.Size, m.Width, m.Height, m.Seconds, sum, Who(ctx).ID, a.now())
+	_, err = a.DB.W.ExecContext(ctx, "INSERT INTO media (id, kind, name, mime, size, width, height, seconds, sha, owner, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		m.ID, m.Kind, m.Name, m.Mime, m.Size, m.Width, m.Height, m.Seconds, sum, owner(ctx), a.now())
 	m.URL = a.MediaURL(m.ID)
 	return m, err
 }
@@ -113,8 +114,8 @@ func (a *App) FetchMedia(ctx context.Context, link string) (*Media, error) {
 		return nil, bad("media", "%q is not a web address.", link)
 	}
 	// Our own signed links point at a file we already have.
-	if id, ok := a.ownMedia(link); ok {
-		return a.GetMedia(ctx, id)
+	if id, ok := a.signedMedia(link); ok {
+		return a.GetMedia(As(ctx, system), id)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
@@ -123,7 +124,7 @@ func (a *App) FetchMedia(ctx context.Context, link string) (*Media, error) {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", social.UserAgent)
-	res, err := netguard.Client(a.PrivateURLs).Do(req)
+	res, err := netguard.Client(true).Do(req)
 	if err != nil {
 		return nil, bad("media", "Could not download %s: %v.", link, err)
 	}
@@ -151,9 +152,25 @@ func (a *App) scanMedia(row scanner) (*Media, error) {
 	return &m, nil
 }
 
-// GetMedia returns one library entry.
+// owner says whose file it is: the key's when it is limited to some profiles,
+// and everyone's otherwise.
+func owner(ctx context.Context) string {
+	if x := Who(ctx); x.Limited() {
+		return x.ID
+	}
+	return ""
+}
+
+// GetMedia returns one library entry. A limited key sees the files it added
+// and those in the posts it can see.
 func (a *App) GetMedia(ctx context.Context, id string) (*Media, error) {
-	m, err := a.scanMedia(a.DB.R.QueryRowContext(ctx, "SELECT "+mediaColumns+" FROM media WHERE id = ?", id))
+	where, args := "id = ?", []any{id}
+	if Who(ctx).Limited() {
+		in, profiles := scope(ctx, "p.profile_id")
+		where += " AND (owner = ? OR EXISTS (SELECT 1 FROM posts p WHERE " + in + " AND (instr(p.media, media.id) OR instr(p.thread, media.id) OR EXISTS (SELECT 1 FROM targets t WHERE t.post_id = p.id AND instr(t.custom, media.id)))))"
+		args = append(append(args, owner(ctx)), profiles...)
+	}
+	m, err := a.scanMedia(a.DB.R.QueryRowContext(ctx, "SELECT "+mediaColumns+" FROM media WHERE "+where, args...))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, missing("media file")
 	}
@@ -176,7 +193,7 @@ func (a *App) ListMedia(ctx context.Context, q MediaQuery) (*List[Media], error)
 	}
 	where, args := "purged = 0", []any{}
 	if x := Who(ctx); x.Limited() { // files of other profiles are not theirs to see
-		where, args = where+" AND actor = ?", append(args, x.ID)
+		where, args = where+" AND owner = ?", append(args, x.ID)
 	}
 	if q.Kind != "" {
 		where, args = where+" AND kind = ?", append(args, q.Kind)
@@ -215,18 +232,50 @@ type MediaInput struct {
 
 // SetAlt saves the alt text of a file.
 func (a *App) SetAlt(ctx context.Context, in MediaInput) (*Media, error) {
-	if _, err := a.DB.W.ExecContext(ctx, "UPDATE media SET alt = ? WHERE id = ?", strings.TrimSpace(in.Alt), in.ID); err != nil {
+	m, err := a.ownMedia(ctx, in.ID)
+	if err != nil {
 		return nil, err
 	}
-	return a.GetMedia(ctx, in.ID)
+	if in.Alt = strings.TrimSpace(in.Alt); in.Alt == m.Alt {
+		return m, nil
+	}
+	if Who(ctx).Review && a.mediaUses(ctx, in.ID, "'scheduled', 'publishing'") > 0 {
+		return nil, forbidden("An approved post uses this file, so its description cannot change without a person.")
+	}
+	err = a.DB.Tx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.Exec("UPDATE media SET alt = ? WHERE id = ?", in.Alt, in.ID); err != nil {
+			return err
+		}
+		// The description is published too, so posts in review count as changed.
+		_, err := tx.Exec("UPDATE posts SET updated_at = max(?, updated_at + 1) WHERE status = 'review' AND "+usesMedia, a.now(), in.ID)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	m.Alt = in.Alt
+	return m, nil
+}
+
+// ownMedia returns a file that the actor may change.
+func (a *App) ownMedia(ctx context.Context, id string) (*Media, error) {
+	m, err := a.GetMedia(ctx, id)
+	if err != nil || !Who(ctx).Limited() {
+		return m, err
+	}
+	var whose string
+	if err := a.DB.R.QueryRowContext(ctx, "SELECT owner FROM media WHERE id = ?", id).Scan(&whose); err != nil || whose != owner(ctx) {
+		return nil, forbidden("This key did not add the file, so it cannot change it.")
+	}
+	return m, nil
 }
 
 // DeleteMedia removes a file that no waiting post needs.
 func (a *App) DeleteMedia(ctx context.Context, id string) error {
-	if _, err := a.GetMedia(ctx, id); err != nil {
+	if _, err := a.ownMedia(ctx, id); err != nil {
 		return err
 	}
-	if n := a.mediaUses(ctx, id); n > 0 {
+	if n := a.mediaUses(ctx, id, waitingPosts); n > 0 {
 		return conflict("%d posts that are not published yet use this file.", n)
 	}
 	a.dropFiles(id)
@@ -234,9 +283,14 @@ func (a *App) DeleteMedia(ctx context.Context, id string) error {
 	return err
 }
 
-func (a *App) mediaUses(ctx context.Context, id string) (n int) {
-	_ = a.DB.R.QueryRowContext(ctx, `SELECT count(*) FROM posts p WHERE p.status NOT IN ('published') AND
-		(instr(p.media, ?1) OR instr(p.thread, ?1) OR EXISTS (SELECT 1 FROM targets t WHERE t.post_id = p.id AND instr(t.custom, ?1)))`, id).Scan(&n)
+const (
+	waitingPosts = "'draft', 'review', 'scheduled', 'publishing', 'partial', 'failed'"
+	usesMedia    = "(instr(media, ?2) OR instr(thread, ?2) OR EXISTS (SELECT 1 FROM targets t WHERE t.post_id = posts.id AND instr(t.custom, ?2)))"
+)
+
+// mediaUses counts the posts with one of these statuses that use a file.
+func (a *App) mediaUses(ctx context.Context, id, statuses string) (n int) {
+	_ = a.DB.R.QueryRowContext(ctx, "SELECT count(*) + ?1 FROM posts WHERE status IN ("+statuses+") AND "+usesMedia, 0, id).Scan(&n)
 	return
 }
 
@@ -266,7 +320,7 @@ func (a *App) purgeMedia(ctx context.Context) {
 	}
 	rows.Close()
 	for _, id := range ids {
-		if a.mediaUses(ctx, id) == 0 {
+		if a.mediaUses(ctx, id, waitingPosts) == 0 {
 			a.dropFiles(id)
 			_, _ = a.DB.W.ExecContext(ctx, "UPDATE media SET purged = 1 WHERE id = ?", id)
 		}
@@ -294,7 +348,7 @@ func (a *App) signingKey() string {
 	return k
 }
 
-func (a *App) ownMedia(link string) (string, bool) {
+func (a *App) signedMedia(link string) (string, bool) {
 	rest, ok := strings.CutPrefix(link, a.URL+"/m/")
 	p := strings.Split(rest, "/")
 	if !ok || len(p) != 3 {
@@ -347,6 +401,7 @@ func (a *App) Thumb(ctx context.Context, id string) (string, error) {
 
 // convert re-encodes an image as JPEG with its longest side at most px and,
 // when maxBytes is set, small enough. One at a time: decoded images are big.
+// probe refuses files that would need more than probe.MaxDecoded in memory.
 func (a *App) convert(ctx context.Context, in, out string, px int, maxBytes int64) error {
 	select {
 	case a.images <- struct{}{}:
@@ -355,43 +410,64 @@ func (a *App) convert(ctx context.Context, in, out string, px int, maxBytes int6
 		return ctx.Err()
 	}
 	defer debug.FreeOSMemory()
-	f, err := os.Open(in)
+	img, err := shrink(in, min(cmp.Or(px, 4096), 4096))
 	if err != nil {
 		return err
 	}
-	src, _, err := image.Decode(f)
-	f.Close()
-	if err != nil {
-		return fmt.Errorf("the image cannot be read: %w", err)
-	}
-	b := src.Bounds()
-	w, h := b.Dx(), b.Dy()
-	turn := probe.Orientation(in)
 	for quality := 90; ; {
-		dw, dh := w, h
-		if long := max(w, h); px > 0 && long > px {
-			dw, dh = max(w*px/long, 1), max(h*px/long, 1)
-		}
-		dst := image.NewRGBA(image.Rect(0, 0, dw, dh))
-		draw.Draw(dst, dst.Bounds(), image.White, image.Point{}, draw.Src) // JPEG has no transparency
-		if dw == w && dh == h {
-			draw.Draw(dst, dst.Bounds(), src, b.Min, draw.Over)
-		} else {
-			xdraw.ApproxBiLinear.Scale(dst, dst.Bounds(), src, b, draw.Over, nil)
-		}
 		var buf bytes.Buffer
-		if err := jpeg.Encode(&buf, probe.Turn(dst, turn), &jpeg.Options{Quality: quality}); err != nil {
+		if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: quality}); err != nil {
 			return err
 		}
 		if maxBytes == 0 || int64(buf.Len()) <= maxBytes {
 			return os.WriteFile(out, buf.Bytes(), 0o600)
 		}
+		b := img.Bounds()
 		if quality > 60 {
 			quality -= 10
-		} else if px = max(dw, dh) * 3 / 4; px < 320 {
+		} else if px = max(b.Dx(), b.Dy()) * 3 / 4; px < 320 {
 			return errors.New("the image cannot be made small enough")
+		} else {
+			img = scaled(img, px)
 		}
 	}
+}
+
+// shrink reads an image and returns it upright and at most px long. The
+// original is let go before the copy is turned, which keeps the peak low.
+func shrink(path string, px int) (image.Image, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	src, _, err := image.Decode(f)
+	f.Close()
+	if err != nil {
+		return nil, fmt.Errorf("the image cannot be read: %w", err)
+	}
+	dst := scaled(src, px)
+	src = nil
+	turn := probe.Orientation(path)
+	if turn > 1 {
+		debug.FreeOSMemory()
+	}
+	return probe.Turn(dst, turn), nil
+}
+
+func scaled(src image.Image, px int) *image.RGBA {
+	b := src.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if long := max(w, h); long > px {
+		w, h = max(w*px/long, 1), max(h*px/long, 1)
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, w, h))
+	draw.Draw(dst, dst.Bounds(), image.White, image.Point{}, draw.Src) // JPEG has no transparency
+	if w == b.Dx() {
+		draw.Draw(dst, dst.Bounds(), src, b.Min, draw.Over)
+	} else {
+		xdraw.ApproxBiLinear.Scale(dst, dst.Bounds(), src, b, draw.Over, nil)
+	}
+	return dst
 }
 
 // prepare turns library files into what a network accepts.
@@ -457,7 +533,7 @@ func needsConvert(m *Media, lim social.Limits) bool {
 // UploadLink lets a person send files to an agent that cannot read their disk.
 func (a *App) UploadLink(ctx context.Context) (*UploadTicket, error) {
 	token, until := store.Secret(), a.Now().Add(24*time.Hour)
-	_, err := a.DB.W.ExecContext(ctx, "INSERT INTO upload_links (hash, expires_at) VALUES (?, ?)", store.Hash(token), store.MS(until))
+	_, err := a.DB.W.ExecContext(ctx, "INSERT INTO upload_links (hash, owner, expires_at) VALUES (?, ?, ?)", store.Hash(token), owner(ctx), store.MS(until))
 	return &UploadTicket{Token: token, URL: a.URL + "/u/" + token, Expires: until, Media: []Media{}}, err
 }
 
@@ -480,8 +556,8 @@ func (a *App) UploadStatus(ctx context.Context, token string) (*UploadTicket, er
 	t := &UploadTicket{Token: token, URL: a.URL + "/u/" + token, Expires: store.Time(until), Media: []Media{}}
 	var ids []string
 	store.Into(list, &ids)
-	for _, id := range ids {
-		if m, err := a.GetMedia(ctx, id); err == nil {
+	for _, id := range ids { // the link itself is the permission
+		if m, err := a.GetMedia(As(ctx, system), id); err == nil {
 			t.Media = append(t.Media, *m)
 		}
 	}
@@ -493,7 +569,12 @@ func (a *App) AddByLink(ctx context.Context, token, name string, r io.Reader) (*
 	if _, err := a.UploadStatus(ctx, token); err != nil {
 		return nil, err
 	}
-	m, err := a.AddMedia(ctx, name, r)
+	x := &Actor{Kind: "guest", Name: "Upload link", Role: "write"}
+	_ = a.DB.R.QueryRowContext(ctx, "SELECT owner FROM upload_links WHERE hash = ?", store.Hash(token)).Scan(&x.ID)
+	if x.ID != "" {
+		x.Profiles = []string{"none"}
+	}
+	m, err := a.AddMedia(As(ctx, x), name, r)
 	if err != nil {
 		return nil, err
 	}

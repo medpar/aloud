@@ -113,7 +113,7 @@ function App() {
 /** A bar button present on every page that can start a post. */
 export const NewPost = () => (can(useMe()?.role, 'editor') ? <span class="big-only"><Btn main icon="plus" onClick={() => setQ({ write: 'new' })}>New post</Btn></span> : null)
 
-interface State { fresh: boolean; signedIn: boolean; name: string }
+interface State { fresh: boolean; locked: boolean; signedIn: boolean; name: string }
 function Root() {
   const place = usePlace()
   const [out, setOut] = useState(false)
@@ -126,8 +126,8 @@ function Root() {
   if (/^\/(c|p|u)\//.test(place.path)) return <Outside />
   if (error) return <p class="loading">Vocero is not answering. Reload the page to try again.</p>
   if (!data) return null
-  if (place.path.startsWith('/join/')) return <Door mode="join" />
-  if (data.fresh) return <Door mode="signup" />
+  if (place.path.startsWith('/join/')) return <Door mode={data.fresh ? 'signup' : 'join'} />
+  if (data.fresh) return <Door mode="signup" locked={data.locked} />
   if (!data.signedIn || out) return <Door mode="login" />
   if (place.path === '/oauth/authorize') return <Outside />
   return <App />

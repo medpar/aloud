@@ -730,6 +730,16 @@ func (a *App) meet(tx *sql.Tx, platform string, r arrived) (id string, muted boo
 	return
 }
 
+// TakesHooks reports whether a network has any reason to call this server.
+func (a *App) TakesHooks(ctx context.Context, platform string) bool {
+	if _, ok := social.Get(platform).(social.Webhooker); !ok {
+		return false
+	}
+	var n int
+	_ = a.DB.R.QueryRowContext(ctx, "SELECT (SELECT count(*) FROM apps WHERE platform = ?1) + EXISTS (SELECT 1 FROM accounts WHERE platform = ?1)", platform).Scan(&n)
+	return n > 0
+}
+
 // Inbound handles a webhook call from a network.
 func (a *App) Inbound(r *http.Request, platform string, body []byte) (status int, answer []byte, err error) {
 	h, ok := social.Get(platform).(social.Webhooker)

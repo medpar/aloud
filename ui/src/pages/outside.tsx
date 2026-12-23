@@ -91,13 +91,14 @@ function Shared({ token }: { token: string }) {
   const answer = async (approve: boolean) => {
     setWrong(undefined)
     try {
-      await api('POST', path, { name, approve, note })
+      await api('POST', path, { name, approve, note, seen: p.updatedAt })
       localStorage.setItem('guest', name)
       setNote('')
       refresh(path)
       say(approve ? 'Approved' : 'Sent back with your note')
     } catch (e) {
       setWrong(e)
+      refresh(path) // it may have changed
     }
   }
   const state: Record<string, string> = { review: 'Waits for your answer', draft: 'Sent back for changes', scheduled: 'Approved', published: 'Published', failed: 'Could not be published', partial: 'Published in part', publishing: 'Being published' }

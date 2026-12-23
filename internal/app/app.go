@@ -22,11 +22,11 @@ type App struct {
 	DB  *store.DB
 	Log *slog.Logger
 	// URL is the public address, without a trailing slash.
-	URL string
-	// PrivateURLs allows fetching media and feeds from private networks.
-	PrivateURLs bool
-	Version     string
-	Now         func() time.Time
+	URL     string
+	Version string
+	Now     func() time.Time
+	// Setup, when set, is what the first person needs to create the owner account.
+	Setup string
 
 	wake     chan struct{}
 	busy     sync.Map      // account id -> struct{}, one publish at a time per account
@@ -36,7 +36,10 @@ type App struct {
 	images   chan struct{}
 	cleaned  time.Time
 	jobs     sync.WaitGroup
-	logins   limiter
+	tries    limiter
+	known    sync.Map      // email and address that signed in with the right password
+	hashing  chan struct{} // checking a password is slow on purpose
+	queueing sync.Mutex    // from looking for a free queue slot to taking it
 	settings sync.Map
 	watchers sync.Map // chan string -> struct{}
 }
@@ -45,7 +48,7 @@ type App struct {
 func New(db *store.DB, url string, log *slog.Logger) *App {
 	return &App{
 		DB: db, Log: log, URL: strings.TrimRight(url, "/"), Now: func() time.Time { return time.Now().UTC() },
-		wake: make(chan struct{}, 1), slots: make(chan struct{}, 4), hooks: make(chan struct{}, 4), chores: make(chan struct{}, 2), images: make(chan struct{}, 1),
+		wake: make(chan struct{}, 1), slots: make(chan struct{}, 4), hooks: make(chan struct{}, 4), chores: make(chan struct{}, 2), images: make(chan struct{}, 1), hashing: make(chan struct{}, 2),
 	}
 }
 
@@ -303,7 +306,7 @@ func page(limit, def int) int {
 	return min(limit, 200)
 }
 
-// limiter slows down password guessing: a few tries, then a growing wait.
+// limiter counts attempts per key over 15 minutes.
 type limiter struct {
 	mu   sync.Mutex
 	hits map[string]*hit
@@ -314,27 +317,38 @@ type hit struct {
 	last time.Time
 }
 
-func (l *limiter) allow(key string, most int, now time.Time) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	h := l.hits[key]
-	if h == nil || now.Sub(h.last) > 15*time.Minute {
-		return true
-	}
-	return h.n < most
-}
+const tryWindow = 15 * time.Minute
 
-func (l *limiter) fail(key string, now time.Time) {
+// take counts an attempt and reports whether it is within the limit. Counting
+// comes first, so attempts at the same moment cannot slip through together.
+func (l *limiter) take(key string, most int, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.hits == nil || len(l.hits) > 5000 {
-		l.hits = map[string]*hit{}
-	}
 	h := l.hits[key]
-	if h == nil || now.Sub(h.last) > 15*time.Minute {
+	if h == nil || now.Sub(h.last) > tryWindow {
+		if len(l.hits) >= 5000 {
+			for k, v := range l.hits {
+				if now.Sub(v.last) > tryWindow || len(l.hits) >= 5000 {
+					delete(l.hits, k)
+				}
+			}
+		}
+		if l.hits == nil {
+			l.hits = map[string]*hit{}
+		}
 		h = &hit{}
 		l.hits[key] = h
 	}
+	if h.n >= most {
+		return false
+	}
 	h.n++
 	h.last = now
+	return true
+}
+
+func (l *limiter) forget(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.hits, key)
 }

@@ -27,12 +27,45 @@ type SignupInput struct {
 	Name     string `json:"name"`
 	Email    string `json:"email"`
 	Password string `json:"password" doc:"At least 10 characters."`
-	Invite   string `json:"invite,omitempty"`
+	Invite   string `json:"invite,omitempty" doc:"The code of an invite link, or of the setup link in the server log."`
 	Timezone string `json:"timezone,omitempty" doc:"Timezone of the first profile."`
 }
 
-// Signup creates a user and returns a session token.
-func (a *App) Signup(ctx context.Context, in SignupInput) (string, error) {
+func slowDown(what string) error {
+	return &Error{Status: 429, Code: "slow_down", Message: "Too many " + what + ". Wait 15 minutes and try again."}
+}
+
+// hash protects a password. Only a few are worked on at once, so that a flood
+// of them does not slow down everything else.
+func (a *App) hash(ctx context.Context, password string) (string, error) {
+	select {
+	case a.hashing <- struct{}{}:
+		defer func() { <-a.hashing }()
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+	h, err := bcrypt.GenerateFromPassword([]byte(password), 11)
+	return string(h), err
+}
+
+func (a *App) rightPassword(ctx context.Context, hash, password string) bool {
+	select {
+	case a.hashing <- struct{}{}:
+		defer func() { <-a.hashing }()
+	case <-ctx.Done():
+		return false
+	}
+	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
+}
+
+// invited checks an invite. It ends with the access of whoever made it.
+const invited = "hash = ? AND expires_at > ? AND maker IN (SELECT id FROM users WHERE role IN ('owner', 'admin'))"
+
+// Signup creates a user and returns a session token. from is the client address.
+func (a *App) Signup(ctx context.Context, in SignupInput, from string) (string, error) {
+	if !a.tries.take("signup:"+from, 20, a.Now()) {
+		return "", slowDown("tries")
+	}
 	in.Name, in.Email = strings.TrimSpace(in.Name), strings.TrimSpace(in.Email)
 	if addr, err := mail.ParseAddress(in.Email); err != nil || addr.Address != in.Email {
 		return "", bad("email", "Enter a valid email address.")
@@ -49,7 +82,18 @@ func (a *App) Signup(ctx context.Context, in SignupInput) (string, error) {
 	if _, err := time.LoadLocation(in.Timezone); err != nil || in.Timezone == "" || in.Timezone == "Local" {
 		in.Timezone = "UTC"
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(in.Password), 11)
+	gone := forbidden("This invite link is not valid any more. Ask for a new one.")
+	if a.Fresh(ctx) {
+		if a.Setup != "" && in.Invite != a.Setup {
+			return "", forbidden("This Vocero is on the internet and has no owner yet.").with("Open the setup link that is in its log.")
+		}
+	} else {
+		var ok int
+		if a.DB.R.QueryRowContext(ctx, "SELECT 1 FROM invites WHERE "+invited, store.Hash(in.Invite), a.now()).Scan(&ok) != nil {
+			return "", gone
+		}
+	}
+	hash, err := a.hash(ctx, in.Password)
 	if err != nil {
 		return "", err
 	}
@@ -60,9 +104,9 @@ func (a *App) Signup(ctx context.Context, in SignupInput) (string, error) {
 			return err
 		}
 		if n > 0 {
-			err := tx.QueryRow("DELETE FROM invites WHERE hash = ? AND expires_at > ? RETURNING role", store.Hash(in.Invite), a.now()).Scan(&role)
+			err := tx.QueryRow("DELETE FROM invites WHERE "+invited+" RETURNING role", store.Hash(in.Invite), a.now()).Scan(&role)
 			if errors.Is(err, sql.ErrNoRows) {
-				return forbidden("This invite link is not valid any more. Ask for a new one.")
+				return gone
 			} else if err != nil {
 				return err
 			}
@@ -75,7 +119,7 @@ func (a *App) Signup(ctx context.Context, in SignupInput) (string, error) {
 		} else if _, err := tx.Exec("INSERT INTO profiles VALUES (?, 'Main', ?, '', ?)", store.ID("prf"), in.Timezone, a.now()); err != nil {
 			return err
 		}
-		_, err := tx.Exec("INSERT INTO users VALUES (?, ?, ?, ?, ?, ?, ?)", id, in.Email, in.Name, string(hash), role, a.now(), a.now())
+		_, err := tx.Exec("INSERT INTO users VALUES (?, ?, ?, ?, ?, ?, ?)", id, in.Email, in.Name, hash, role, a.now(), a.now())
 		return err
 	})
 	if err != nil {
@@ -94,11 +138,16 @@ func (a *App) session(ctx context.Context, user string) (string, error) {
 // Login checks a password and returns a session token. from is the client
 // address, used to slow down guessing.
 func (a *App) Login(ctx context.Context, email, password, from string) (string, error) {
-	// The limit per address is low. The one per email is higher, so a stranger
-	// cannot lock someone out by guessing on purpose.
-	keys := []string{"ip:" + from, "em:" + strings.ToLower(strings.TrimSpace(email))}
-	if !a.logins.allow(keys[0], 10, a.Now()) || !a.logins.allow(keys[1], 50, a.Now()) {
-		return "", &Error{Status: 429, Code: "slow_down", Message: "Too many wrong passwords. Wait 15 minutes and try again."}
+	// One limit per address, and a higher one per email for guesses that come
+	// from many addresses. An address that signed in before is not held to the
+	// second one, so a stranger cannot lock someone out by guessing on purpose.
+	who := strings.ToLower(strings.TrimSpace(email))
+	if !a.tries.take("login:"+from, 10, a.Now()) {
+		return "", slowDown("wrong passwords")
+	}
+	_, known := a.known.Load(who + " " + from)
+	if !known && !a.tries.take("login:"+who, 50, a.Now()) {
+		return "", slowDown("wrong passwords")
 	}
 	var id, hash string
 	err := a.DB.R.QueryRowContext(ctx, "SELECT id, password FROM users WHERE email = ?", strings.TrimSpace(email)).Scan(&id, &hash)
@@ -106,12 +155,11 @@ func (a *App) Login(ctx context.Context, email, password, from string) (string, 
 		// Spend the same time as a real check, so the answer does not reveal who has an account.
 		hash = "$2a$11$QR2lUhWo.yKwv1qO6BwfYe79oDGVn4vDG1YL3LCu3yYBdH7uPNOyi"
 	}
-	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil || id == "" {
-		for _, k := range keys {
-			a.logins.fail(k, a.Now())
-		}
+	if !a.rightPassword(ctx, hash, password) || id == "" {
 		return "", &Error{Status: 401, Code: "wrong_login", Message: "The email or the password is wrong."}
 	}
+	a.tries.forget("login:" + from)
+	a.known.Store(who+" "+from, struct{}{})
 	return a.session(ctx, id)
 }
 
@@ -348,6 +396,7 @@ func (a *App) RemoveMember(ctx context.Context, id string) error {
 		return missing("member you can remove")
 	}
 	_, _ = a.DB.W.ExecContext(ctx, "DELETE FROM api_keys WHERE user_id = ?", id)
+	_, _ = a.DB.W.ExecContext(ctx, "DELETE FROM invites WHERE maker = ?", id)
 	a.note(ctx, "removed a member", id, "")
 	return nil
 }
@@ -372,12 +421,45 @@ func (a *App) Invite(ctx context.Context, in InviteInput) (*Link, error) {
 		return nil, bad("role", "The role must be admin, editor or viewer.")
 	}
 	token, until := store.Secret(), a.Now().Add(7*24*time.Hour)
-	_, err := a.DB.W.ExecContext(ctx, "INSERT INTO invites (hash, id, role, expires_at, created_at) VALUES (?, ?, ?, ?, ?)", store.Hash(token), store.ID("inv"), in.Role, store.MS(until), a.now())
+	_, err := a.DB.W.ExecContext(ctx, "INSERT INTO invites (hash, id, role, maker, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)", store.Hash(token), store.ID("inv"), in.Role, Who(ctx).User, store.MS(until), a.now())
 	if err != nil {
 		return nil, err
 	}
 	a.note(ctx, "invited a member", "", in.Role)
 	return &Link{URL: a.URL + "/join/" + token, Expires: until}, nil
+}
+
+// OpenInvite is an invite nobody used yet.
+type OpenInvite struct {
+	ID      string    `json:"id"`
+	Role    string    `json:"role"`
+	By      string    `json:"by"`
+	Expires time.Time `json:"expiresAt"`
+}
+
+// ListInvites returns the invites that still work.
+func (a *App) ListInvites(ctx context.Context) ([]OpenInvite, error) {
+	rows, err := a.DB.R.QueryContext(ctx, "SELECT i.id, i.role, u.name, i.expires_at FROM invites i JOIN users u ON u.id = i.maker AND u.role IN ('owner', 'admin') WHERE i.expires_at > ? ORDER BY i.id", a.now())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []OpenInvite{}
+	for rows.Next() {
+		var v OpenInvite
+		var until int64
+		if err := rows.Scan(&v.ID, &v.Role, &v.By, &until); err != nil {
+			return nil, err
+		}
+		v.Expires = store.Time(until)
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+// DeleteInvite cancels an invite.
+func (a *App) DeleteInvite(ctx context.Context, id string) error {
+	return a.deleteRow(ctx, "invites", id, "invite", "cancelled an invite")
 }
 
 // PasswordInput changes the signed-in user's password.
@@ -399,15 +481,18 @@ func (a *App) ChangePassword(ctx context.Context, in PasswordInput) error {
 	if err := a.DB.R.QueryRowContext(ctx, "SELECT password FROM users WHERE id = ?", x.ID).Scan(&hash); err != nil {
 		return err
 	}
-	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Current)) != nil {
+	if !a.tries.take("password:"+x.ID, 10, a.Now()) {
+		return slowDown("wrong passwords")
+	}
+	if !a.rightPassword(ctx, hash, in.Current) {
 		return bad("current", "The current password is wrong.")
 	}
-	fresh, err := bcrypt.GenerateFromPassword([]byte(in.New), 11)
+	fresh, err := a.hash(ctx, in.New)
 	if err != nil {
 		return err
 	}
 	return a.DB.Tx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.Exec("UPDATE users SET password = ? WHERE id = ?", string(fresh), x.ID); err != nil {
+		if _, err := tx.Exec("UPDATE users SET password = ? WHERE id = ?", fresh, x.ID); err != nil {
 			return err
 		}
 		_, err := tx.Exec("DELETE FROM sessions WHERE user_id = ?", x.ID)
@@ -420,13 +505,13 @@ func (a *App) ResetPassword(ctx context.Context, email, fresh string) error {
 	if len(fresh) < 10 || len(fresh) > 72 {
 		return bad("password", "Use a password of 10 to 72 characters.")
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(fresh), 11)
+	hash, err := a.hash(ctx, fresh)
 	if err != nil {
 		return err
 	}
 	return a.DB.Tx(ctx, func(tx *sql.Tx) error {
 		var id string
-		if tx.QueryRow("UPDATE users SET password = ? WHERE lower(email) = lower(?) RETURNING id", string(hash), strings.TrimSpace(email)).Scan(&id) != nil {
+		if tx.QueryRow("UPDATE users SET password = ? WHERE lower(email) = lower(?) RETURNING id", hash, strings.TrimSpace(email)).Scan(&id) != nil {
 			return missing("member")
 		}
 		_, err := tx.Exec("DELETE FROM sessions WHERE user_id = ?", id)

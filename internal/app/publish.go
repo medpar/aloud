@@ -17,7 +17,8 @@ import (
 const (
 	tooLate     = 24 * time.Hour // a post later than this is not worth publishing blindly
 	maxAttempts = 6
-	inFlight    = "_inflight" // in a target's state while a post may be on its way out
+	inFlight    = "_inflight" // in a target's state from sending a post until its result is saved
+	landed      = "iif(state = '', '', json_remove(state, '$." + inFlight + "'))"
 )
 
 var backoff = []time.Duration{time.Minute, 5 * time.Minute, 15 * time.Minute, time.Hour, 3 * time.Hour}
@@ -29,8 +30,8 @@ type due func(ctx context.Context) time.Time
 // Run does the background work until ctx ends. It sleeps until the next thing
 // is due, so an idle Vocero uses no processor time.
 func (a *App) Run(ctx context.Context) {
-	if err := a.recoverPosts(ctx); err != nil {
-		a.Log.Error("recovering interrupted posts", "err", err)
+	if err := a.recover(ctx); err != nil {
+		a.Log.Error("recovering interrupted work", "err", err)
 	}
 	// Work already under way may finish after ctx ends, for a few seconds.
 	work, stop := context.WithCancel(context.WithoutCancel(ctx))
@@ -79,8 +80,14 @@ func (a *App) spawn(lane chan struct{}, job func()) bool {
 	return true
 }
 
-// recoverPosts picks up what a crash or restart interrupted.
-func (a *App) recoverPosts(ctx context.Context) error {
+// recover picks up what a crash or restart interrupted.
+func (a *App) recover(ctx context.Context) error {
+	// A run saved its position before each step, so it goes on with the next one.
+	for _, q := range []string{"UPDATE runs SET status = 'waiting', due_at = ? WHERE status = 'running'", "UPDATE deliveries SET status = 'pending', due_at = ? WHERE status = 'sending'"} {
+		if _, err := a.DB.W.ExecContext(ctx, q, a.now()); err != nil {
+			return err
+		}
+	}
 	type row struct{ id, post, state, platform string }
 	rows, err := a.DB.R.QueryContext(ctx, "SELECT id, post_id, state, platform FROM targets WHERE status = 'publishing'")
 	if err != nil {
@@ -103,7 +110,7 @@ func (a *App) recoverPosts(ctx context.Context) error {
 			_, err = a.DB.W.ExecContext(ctx, "UPDATE targets SET status = 'pending', due_at = ? WHERE id = ?", a.now(), r.id)
 		} else {
 			name := social.Get(r.platform).Info().Name
-			_, err = a.DB.W.ExecContext(ctx, "UPDATE targets SET status = 'failed', error = ? WHERE id = ?", store.JSON(TargetError{Kind: string(social.Uncertain),
+			_, err = a.DB.W.ExecContext(ctx, "UPDATE targets SET status = 'failed', state = "+landed+", error = ? WHERE id = ?", store.JSON(TargetError{Kind: string(social.Uncertain),
 				Message: "Vocero stopped while " + name + " was receiving this post, so it may already be live.", Fix: "Look at the account. If it is not there, retry."}), r.id)
 		}
 		if err == nil {
@@ -118,26 +125,26 @@ func (a *App) recoverPosts(ctx context.Context) error {
 
 // duePosts starts every post whose time has come.
 func (a *App) duePosts(ctx context.Context) time.Time {
-	rows, err := a.DB.R.QueryContext(ctx, `SELECT t.id, t.account_id, t.due_at, a.cooldown, a.platform FROM targets t JOIN accounts a ON a.id = t.account_id
-		WHERE t.status = 'pending' ORDER BY t.due_at LIMIT 200`)
+	// Only the next post of each account: one goes out at a time, and an account
+	// with a long line or a pause must not hold up the others.
+	rows, err := a.DB.R.QueryContext(ctx, `SELECT t.id, t.account_id, max(t.due_at, a.cooldown) FROM accounts a JOIN targets t
+		ON t.id = (SELECT id FROM targets WHERE account_id = a.id AND status = 'pending' ORDER BY due_at, id LIMIT 1) ORDER BY 3`)
 	if err != nil {
 		a.Log.Error("looking for due posts", "err", err)
 		return a.Now().Add(10 * time.Second)
 	}
 	type job struct {
-		id, account, platform string
-		at                    int64
+		id, account string
+		at          int64
 	}
 	var ready []job
 	var next int64
 	now := a.now()
 	for rows.Next() {
 		var j job
-		var cooldown int64
-		if err := rows.Scan(&j.id, &j.account, &j.at, &cooldown, &j.platform); err != nil {
+		if err := rows.Scan(&j.id, &j.account, &j.at); err != nil {
 			break
 		}
-		j.at = max(j.at, cooldown)
 		if j.at <= now {
 			ready = append(ready, j)
 		} else if next == 0 || j.at < next {
@@ -166,7 +173,7 @@ func (a *App) publish(ctx context.Context, id string) {
 	var postID, state string
 	var due int64
 	err := a.DB.Tx(ctx, func(tx *sql.Tx) error {
-		err := tx.QueryRow("UPDATE targets SET status = 'publishing', attempts = attempts + 1 WHERE id = ? AND status = 'pending' RETURNING post_id, state, due_at", id).Scan(&postID, &state, &due)
+		err := tx.QueryRow("UPDATE targets SET status = 'publishing', attempts = attempts + 1 WHERE id = ? AND status = 'pending' AND due_at <= ? RETURNING post_id, state, due_at", id, a.now()).Scan(&postID, &state, &due)
 		if err != nil {
 			return err
 		}
@@ -187,6 +194,7 @@ func (a *App) publish(ctx context.Context, id string) {
 	p, err := a.Post(ctx, postID)
 	if err != nil {
 		a.Log.Error("loading a post", "post", postID, "err", err)
+		_, _ = a.DB.W.ExecContext(context.WithoutCancel(ctx), "UPDATE targets SET status = 'pending', due_at = ? WHERE id = ?", a.now()+60_000, id)
 		return
 	}
 	t := &p.Targets[slices.IndexFunc(p.Targets, func(t Target) bool { return t.ID == id })]
@@ -196,6 +204,8 @@ func (a *App) publish(ctx context.Context, id string) {
 	if err == nil {
 		done, err = a.send(ctx, x, t, c, state, due)
 	}
+	// What happened has to be saved even when Vocero is stopping.
+	ctx = context.WithoutCancel(ctx)
 	if err != nil {
 		a.failed(ctx, x, p, t, err)
 	} else {
@@ -239,26 +249,32 @@ func (a *App) send(ctx context.Context, x *Account, t *Target, c content, saved 
 		}
 		post.Thread = append(post.Thread, social.ThreadItem{Text: part.Text, Media: m})
 	}
-	post.Save = func(key, value string) error {
-		post.State[key] = value
+	note := func() error {
 		_, err := a.DB.W.ExecContext(context.WithoutCancel(ctx), "UPDATE targets SET state = ? WHERE id = ?", store.JSON(post.State), t.ID)
 		return err
 	}
-	ctx = social.WatchPublish(ctx, func(flying bool) {
-		v := ""
-		if flying {
-			v = "1"
+	// The mark goes in before a post is sent, and comes out in the same write
+	// that saves what came of it. A crash in between leaves the mark, and then
+	// Vocero asks a person instead of publishing twice.
+	delete(post.State, inFlight)
+	post.Save = func(key, value string) error {
+		if post.State[inFlight] != "" { // part of the post is out
+			a.spend(ctx, x, t.ID, a.cost(x, c))
+			delete(post.State, inFlight)
 		}
-		if err := post.Save(inFlight, v); err != nil {
-			a.Log.Error("saving progress", "target", t.ID, "err", err)
-		}
+		post.State[key] = value
+		return note()
+	}
+	ctx = social.WatchPublish(ctx, func() error {
+		post.State[inFlight] = "1"
+		return note()
 	})
 	return pr.Publish(ctx, sa, post)
 }
 
 func (a *App) succeeded(ctx context.Context, x *Account, t *Target, c content, done *social.Published) {
 	cost := a.cost(x, c)
-	err := a.DB.Tx(ctx, func(tx *sql.Tx) error {
+	save := func(tx *sql.Tx) error {
 		if _, err := tx.Exec("UPDATE targets SET status = 'published', remote_id = ?, url = ?, warnings = ?, cost = ?, error = '', state = '', published_at = ? WHERE id = ?",
 			done.ID, done.URL, store.JSON(done.Warnings), cost, a.now(), t.ID); err != nil {
 			return err
@@ -269,11 +285,20 @@ func (a *App) succeeded(ctx context.Context, x *Account, t *Target, c content, d
 		_, err := tx.Exec("INSERT INTO remote_posts (id, account_id, remote_id, target_id, url, text, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET target_id = excluded.target_id",
 			store.ID("rp"), x.ID, done.ID, t.ID, done.URL, c.Text, a.now())
 		return err
-	})
-	if err != nil {
-		// The post is live. Losing this would publish it again after a restart.
-		a.Log.Error("a post went out but could not be saved", "target", t.ID, "remote", done.ID, "err", err)
 	}
+	// The post is live, so it is worth insisting.
+	for wait := time.Second; ; wait *= 2 {
+		err := a.DB.Tx(ctx, save)
+		if err == nil {
+			break
+		}
+		a.Log.Error("a post went out but could not be saved", "target", t.ID, "remote", done.ID, "err", err)
+		if wait > 30*time.Second {
+			break
+		}
+		time.Sleep(wait)
+	}
+	a.spend(ctx, x, t.ID, cost)
 	// Comments arrive soon after a post goes out, so read the inbox more often.
 	_, _ = a.DB.W.ExecContext(ctx, "UPDATE accounts SET inbox_quiet = 0, inbox_at = min(inbox_at, ?), metrics_at = min(metrics_at, ?) WHERE id = ?", a.now()+3*60_000, a.now()+30*60_000, x.ID)
 	a.Log.Info("published", "platform", x.Platform, "account", x.Username, "target", t.ID)
@@ -286,6 +311,9 @@ func (a *App) failed(ctx context.Context, x *Account, p *Post, t *Target, err er
 		te.Message, te.Fix = se.Message, se.Fix
 	}
 	kind := social.Kind(te.Kind)
+	if kind == social.Uncertain && x != nil {
+		a.spend(ctx, x, t.ID, a.cost(x, p.contentFor(t)))
+	}
 	retry := time.Duration(0)
 	switch kind {
 	case social.Transient:
@@ -312,7 +340,7 @@ func (a *App) failed(ctx context.Context, x *Account, p *Post, t *Target, err er
 	if retry > 0 {
 		status, at = waiting, a.now()+retry.Milliseconds()
 	}
-	_, dbErr := a.DB.W.ExecContext(ctx, "UPDATE targets SET status = ?, error = ?, due_at = max(due_at, ?) WHERE id = ?", status, store.JSON(te), at, t.ID)
+	_, dbErr := a.DB.W.ExecContext(ctx, "UPDATE targets SET status = ?, error = ?, due_at = max(due_at, ?), state = "+landed+" WHERE id = ?", status, store.JSON(te), at, t.ID)
 	a.Log.Warn("a post did not go out", "platform", t.Platform, "target", t.ID, "kind", te.Kind, "retry", retry.String(), "err", te.Message, "db", dbErr)
 }
 
@@ -407,10 +435,11 @@ func (a *App) repeatPost(ctx context.Context, id string) error {
 		if err != nil {
 			tz = time.UTC
 		}
-		next := nextRepeat(store.Time(at).In(tz), r)
-		for next.Before(a.Now()) {
-			next = nextRepeat(next, r)
+		if r.From == nil { // the first of the series
+			first := store.Time(at)
+			r.From = &first
 		}
+		next := nextRepeat(r.From.In(tz), r, later(store.Time(at), a.Now()))
 		if r.Count > 0 && r.Done >= r.Count || r.Until != nil && next.After(*r.Until) {
 			return nil
 		}
@@ -452,20 +481,34 @@ func (a *App) repeatPost(ctx context.Context, id string) error {
 	})
 }
 
-// nextRepeat adds one step in local time, so 09:00 stays 09:00 when clocks change.
-func nextRepeat(t time.Time, r Repeat) time.Time {
+// nextRepeat returns the first time of a series after a given moment. It counts
+// from the first post in local time: 09:00 stays 09:00 when clocks change, and
+// a series that began on the 31st returns to the 31st after a shorter month.
+func nextRepeat(from time.Time, r Repeat, after time.Time) time.Time {
 	every := max(r.Every, 1)
-	switch r.Unit {
-	case "week":
-		return t.AddDate(0, 0, 7*every)
-	case "month":
-		// The 31st becomes the last day of shorter months.
-		first := time.Date(t.Year(), t.Month()+time.Month(every), 1, t.Hour(), t.Minute(), t.Second(), 0, t.Location())
-		last := first.AddDate(0, 1, -1).Day()
-		return first.AddDate(0, 0, min(t.Day(), last)-1)
-	default:
-		return t.AddDate(0, 0, every)
+	for n := every; ; n += every {
+		t := from
+		switch r.Unit {
+		case "week":
+			t = from.AddDate(0, 0, 7*n)
+		case "month":
+			first := time.Date(from.Year(), from.Month()+time.Month(n), 1, from.Hour(), from.Minute(), from.Second(), 0, from.Location())
+			last := first.AddDate(0, 1, -1).Day()
+			t = first.AddDate(0, 0, min(from.Day(), last)-1)
+		default:
+			t = from.AddDate(0, 0, n)
+		}
+		if t.After(after) {
+			return t
+		}
 	}
+}
+
+func later(x, y time.Time) time.Time {
+	if x.After(y) {
+		return x
+	}
+	return y
 }
 
 // dueTokens renews permissions before they run out.
@@ -542,6 +585,7 @@ func (a *App) dueCleanup(ctx context.Context) time.Time {
 			{"DELETE FROM deliveries WHERE created_at < ?", now - 14*day},
 			{"DELETE FROM runs WHERE status IN ('done', 'failed', 'stopped') AND created_at < ?", now - 90*day},
 			{"DELETE FROM activity WHERE at < ?", now - 180*day},
+			{"DELETE FROM spending WHERE at < ?", now - 400*day},
 			{"DELETE FROM post_days WHERE day < strftime('%Y-%m-%d', ? / 1000, 'unixepoch')", now - 730*day},
 		} {
 			if _, err := a.DB.W.ExecContext(ctx, q.sql, q.arg); err != nil {

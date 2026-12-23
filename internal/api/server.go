@@ -32,11 +32,13 @@ type Server struct {
 	app *app.App
 	ops []*op
 	mux *http.ServeMux
+
+	hooks chan struct{}
 }
 
 // New builds the server.
 func New(a *app.App) *Server {
-	s := &Server{app: a, mux: http.NewServeMux()}
+	s := &Server{app: a, mux: http.NewServeMux(), hooks: make(chan struct{}, 8)}
 	s.ops = append(operations(a), s.files()...)
 	for _, o := range s.ops {
 		if err := o.validate(); err != nil {
@@ -84,6 +86,7 @@ func (s *Server) Handler() http.Handler {
 				s.fail(w, r, &app.Error{Status: 500, Code: "internal", Message: "Something went wrong in Vocero.", Fix: "The server log has the details."})
 			}
 		}()
+		timed(w, r)
 		next.ServeHTTP(w, r)
 	})
 }
@@ -125,9 +128,9 @@ func (s *Server) rest(o *op) http.HandlerFunc {
 	return s.guard(o, func(w http.ResponseWriter, r *http.Request) {
 		args := map[string]json.RawMessage{}
 		if r.Method != http.MethodGet && r.Method != http.MethodDelete {
-			body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxJSON))
+			body, err := readAll(w, r, maxJSON)
 			if err != nil {
-				s.fail(w, r, &app.Error{Status: 413, Code: "too_large", Message: "The request is too large."})
+				s.fail(w, r, err)
 				return
 			}
 			if len(strings.TrimSpace(string(body))) > 0 {
@@ -341,8 +344,19 @@ func serveFile(w http.ResponseWriter, r *http.Request, path, mime string) {
 }
 
 // clientIP is the address of the browser. Behind a proxy on the same machine
-// or network, that is the last address the proxy added.
+// or network, that is the last address the proxy added. One home or server
+// usually has a whole /64 of IPv6 addresses, so those count as one.
 func clientIP(r *http.Request) string {
+	host := rawIP(r)
+	if ip, err := netip.ParseAddr(host); err == nil && ip.Is6() && !ip.Is4In6() {
+		if net, err := ip.WithZone("").Prefix(64); err == nil {
+			return net.String()
+		}
+	}
+	return host
+}
+
+func rawIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
@@ -358,15 +372,6 @@ func clientIP(r *http.Request) string {
 
 func (s *Server) signIn(w http.ResponseWriter, token string) {
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: token, Path: "/", MaxAge: 30 * 86400, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: strings.HasPrefix(s.app.URL, "https://")})
-}
-
-func readBody[T any](w http.ResponseWriter, r *http.Request) (in T, err error) {
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSON))
-	d.DisallowUnknownFields()
-	if err = d.Decode(&in); err != nil {
-		err = readable(err)
-	}
-	return
 }
 
 // handle adds an endpoint that takes and returns JSON, outside the documented API.
@@ -407,14 +412,14 @@ func (s *Server) public() {
 	s.handle("GET /auth/state", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		who := s.actor(r)
 		set, _ := a.GetSettings(r.Context())
-		return map[string]any{"fresh": a.Fresh(r.Context()), "signedIn": who != nil && who.Kind == "user", "name": set.Name}, nil
+		return map[string]any{"fresh": a.Fresh(r.Context()), "locked": a.Setup != "", "signedIn": who != nil && who.Kind == "user", "name": set.Name}, nil
 	})
 	s.handle("POST /auth/signup", func(w http.ResponseWriter, r *http.Request) (any, error) {
-		in, err := readBody[app.SignupInput](w, r)
+		in, err := readBody[app.SignupInput](w, r, maxOpen)
 		if err != nil {
 			return nil, err
 		}
-		token, err := a.Signup(r.Context(), in)
+		token, err := a.Signup(r.Context(), in, clientIP(r))
 		if err != nil {
 			return nil, err
 		}
@@ -422,7 +427,7 @@ func (s *Server) public() {
 		return ok{true}, nil
 	})
 	s.handle("POST /auth/login", func(w http.ResponseWriter, r *http.Request) (any, error) {
-		in, err := readBody[loginInput](w, r)
+		in, err := readBody[loginInput](w, r, maxOpen)
 		if err != nil {
 			return nil, err
 		}
@@ -441,7 +446,7 @@ func (s *Server) public() {
 		return ok{true}, nil
 	})
 	s.handle("POST /auth/password", func(w http.ResponseWriter, r *http.Request) (any, error) {
-		in, err := readBody[app.PasswordInput](w, r)
+		in, err := readBody[app.PasswordInput](w, r, maxOpen)
 		if err != nil {
 			return nil, err
 		}
@@ -464,7 +469,7 @@ func (s *Server) public() {
 		return map[string]any{"profile": p.Name, "platforms": list}, nil
 	})
 	s.handle("POST /public/connect/{token}/{platform}", func(w http.ResponseWriter, r *http.Request) (any, error) {
-		in, err := readBody[app.ConnectInput](w, r)
+		in, err := readBody[app.ConnectInput](w, r, maxOpen)
 		if err != nil {
 			return nil, err
 		}
@@ -475,7 +480,7 @@ func (s *Server) public() {
 		return a.PendingPick(r.Context(), r.PathValue("state"))
 	})
 	s.handle("POST /public/pick", func(w http.ResponseWriter, r *http.Request) (any, error) {
-		in, err := readBody[app.PickInput](w, r)
+		in, err := readBody[app.PickInput](w, r, maxOpen)
 		if err != nil {
 			return nil, err
 		}
@@ -485,7 +490,7 @@ func (s *Server) public() {
 		return a.OpenShare(r.Context(), r.PathValue("token"))
 	})
 	s.handle("POST /public/post/{token}", func(w http.ResponseWriter, r *http.Request) (any, error) {
-		in, err := readBody[app.SharedDecision](w, r)
+		in, err := readBody[app.SharedDecision](w, r, maxOpen)
 		if err != nil {
 			return nil, err
 		}
@@ -505,11 +510,15 @@ func (s *Server) public() {
 	s.mux.HandleFunc("GET /connect/callback", s.connected)
 	s.mux.HandleFunc("/hooks/{platform}", s.hook)
 	s.handle("POST /a/{token}", func(w http.ResponseWriter, r *http.Request) (any, error) {
-		in, err := readBody[map[string]any](w, r)
+		id, err := a.WebhookAutomation(r.Context(), r.PathValue("token"))
 		if err != nil {
 			return nil, err
 		}
-		return ok{true}, a.IncomingWebhook(r.Context(), r.PathValue("token"), in)
+		in, err := readBody[map[string]any](w, r, maxHook)
+		if err != nil {
+			return nil, err
+		}
+		return ok{true}, a.IncomingWebhook(r.Context(), id, in)
 	})
 	s.mux.HandleFunc("GET /l/{code}", func(w http.ResponseWriter, r *http.Request) {
 		agent := strings.ToLower(r.UserAgent())
@@ -570,9 +579,20 @@ func (s *Server) connected(w http.ResponseWriter, r *http.Request) {
 
 // hook receives what networks push to us.
 func (s *Server) hook(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxJSON))
+	if !s.app.TakesHooks(r.Context(), r.PathValue("platform")) {
+		http.NotFound(w, r)
+		return
+	}
+	// Anyone can call this, so only a few bodies are in memory at once.
+	select {
+	case s.hooks <- struct{}{}:
+		defer func() { <-s.hooks }()
+	case <-r.Context().Done():
+		return
+	}
+	body, err := readAll(w, r, maxHook)
 	if err != nil {
-		http.Error(w, "too large", http.StatusRequestEntityTooLarge)
+		s.fail(w, r, err)
 		return
 	}
 	status, answer, err := s.app.Inbound(r, r.PathValue("platform"), body)
@@ -630,7 +650,7 @@ func (s *Server) oauth() {
 			answer(w, r, nil, &app.OAuthError{Code: "invalid_client_metadata", Description: "Send the client metadata as JSON."})
 			return
 		}
-		out, err := a.RegisterClient(r.Context(), c)
+		out, err := a.RegisterClient(r.Context(), c, clientIP(r))
 		if err != nil {
 			answer(w, r, nil, err)
 			return
@@ -663,7 +683,7 @@ func (s *Server) oauth() {
 		if err := person(r); err != nil {
 			return nil, err
 		}
-		in, err := readBody[app.ConsentAnswer](w, r)
+		in, err := readBody[app.ConsentAnswer](w, r, maxOpen)
 		if err != nil {
 			return nil, err
 		}

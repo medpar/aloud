@@ -54,7 +54,7 @@ export function PostPanel({ id }: { id: string }) {
   const decide = async (approve: boolean) => {
     let note: string | null = ''
     if (!approve) note = await askFor({ title: 'What should change?', body: `${p.author} will see this next to the post.`, yes: 'Send back', field: { label: 'Note', required: true, long: true } })
-    if (note !== null) await act('POST', path + '/review', { approve, note }, approve ? 'Approved' : 'Sent back', ...touched)
+    if (note !== null) await act('POST', path + '/review', { approve, note, seen: p.updatedAt }, approve ? 'Approved' : 'Sent back', ...touched)
   }
 
   return (

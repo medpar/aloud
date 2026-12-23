@@ -452,7 +452,9 @@ func TestSharing(t *testing.T) {
 	link := w.do("POST", "/v1/posts/"+post+"/share", "", `{"canApprove":true}`).is(200).str("url")
 	token := link[strings.LastIndex(link, "/")+1:]
 	w.cookie = ""
-	w.do("GET", "/public/post/"+token, "", "").is(200)
-	w.do("POST", "/public/post/"+token, "", `{"approve":true,"name":"Mia"}`).is(200)
+	seen := w.do("GET", "/public/post/"+token, "", "").is(200).str("post.updatedAt")
+	w.do("POST", "/public/post/"+token, "", `{"approve":true,"name":"Mia"}`).is(400)
+	w.do("POST", "/public/post/"+token, "", `{"approve":true,"name":"Mia","seen":"2026-01-01T00:00:00Z"}`).is(409)
+	w.do("POST", "/public/post/"+token, "", `{"approve":true,"name":"Mia","seen":"`+seen+`"}`).is(200)
 	w.do("GET", "/public/post/wrong", "", "").is(410)
 }

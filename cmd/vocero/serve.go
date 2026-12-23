@@ -19,6 +19,7 @@ import (
 	"github.com/medpar/vocero/internal/api"
 	"github.com/medpar/vocero/internal/app"
 	"github.com/medpar/vocero/internal/demo"
+	"github.com/medpar/vocero/internal/netguard"
 	"github.com/medpar/vocero/internal/store"
 )
 
@@ -56,7 +57,7 @@ func open(c config) (*app.App, error) {
 	}
 	a := app.New(db, c.url, slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level})))
 	a.Version = version
-	a.PrivateURLs = os.Getenv("VOCERO_PRIVATE_URLS") != ""
+	netguard.AllowPrivate.Store(os.Getenv("VOCERO_PRIVATE_URLS") != "")
 	return a, nil
 }
 
@@ -66,11 +67,18 @@ func serve(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	// On the internet, the first visitor could otherwise become the owner.
+	if a.Public() && a.Fresh(ctx) {
+		a.Setup = store.Secret()
+	}
 	return listen(ctx, a, c)
 }
 
 func listen(ctx context.Context, a *app.App, c config) error {
 	defer a.DB.Close()
+	if err := a.DB.Own(ctx); err != nil {
+		return err
+	}
 	// Vocero allocates little, so collecting garbage more often costs nothing
 	// noticeable and keeps memory low.
 	if os.Getenv("GOGC") == "" {
@@ -88,6 +96,9 @@ func listen(ctx context.Context, a *app.App, c config) error {
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(l) }()
 	a.Log.Info("Vocero is running", "url", a.URL, "version", version)
+	if a.Setup != "" {
+		a.Log.Info("open this link to create the first account", "link", a.URL+"/join/"+a.Setup)
+	}
 	worker, stopWorker := context.WithCancel(ctx)
 	defer stopWorker()
 	done := make(chan struct{})

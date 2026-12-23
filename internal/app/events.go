@@ -295,7 +295,11 @@ func (a *App) Redeliver(ctx context.Context, id string) (*Delivery, error) {
 		return nil, err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return nil, missing("delivery")
+		if d, err := a.delivery(ctx, id); err != nil {
+			return nil, err
+		} else {
+			return d, conflict("This is being sent right now.")
+		}
 	}
 	a.deliver(ctx, id)
 	return a.delivery(ctx, id)
@@ -372,8 +376,8 @@ func (a *App) signature(id, payload, secret string) map[string]string {
 	return map[string]string{"webhook-id": id, "webhook-timestamp": at, "webhook-signature": "v1," + base64.StdEncoding.EncodeToString(mac.Sum(nil))}
 }
 
-// post sends JSON to a URL someone configured. Private addresses are fine
-// here, because tools like n8n usually run next to Vocero.
+// post sends JSON to an address someone configured. It does not follow
+// redirects, because the address that was checked is the one that counts.
 func (a *App) post(ctx context.Context, link string, body []byte, headers map[string]string) (int, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -386,7 +390,7 @@ func (a *App) post(ctx context.Context, link string, body []byte, headers map[st
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
-	res, err := netguard.Client(true).Do(req)
+	res, err := netguard.Client(false).Do(req)
 	if err != nil {
 		return 0, "", err
 	}

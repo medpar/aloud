@@ -123,7 +123,9 @@ func (a *App) automations(ctx context.Context, where string, args ...any) ([]Aut
 		store.Into(steps, &x.Steps)
 		var st autoState
 		store.Into(state, &st)
-		if st.Token != "" {
+		// Whoever knows the address can start the automation, so only those who
+		// could start it anyway get to see it.
+		if w := Who(ctx); st.Token != "" && w.Level() >= Write && !w.Review {
 			x.URL = a.URL + "/a/" + st.Token
 		}
 		x.Created, x.Last = store.Time(at), when2(last)
@@ -514,20 +516,16 @@ func (a *App) RunAutomation(ctx context.Context, in ManualRun) error {
 	return a.start(ctx, x.ID, store.ID("manual"), vars)
 }
 
-// IncomingWebhook starts the automation behind a webhook address.
-func (a *App) IncomingWebhook(ctx context.Context, token string, body map[string]any) error {
-	list, err := a.DB.R.QueryContext(ctx, "SELECT id FROM automations WHERE kind = 'webhook' AND enabled = 1 AND json_extract(state, '$.token') = ?", token)
-	if err != nil {
-		return err
+// WebhookAutomation returns the automation that an address starts.
+func (a *App) WebhookAutomation(ctx context.Context, token string) (id string, err error) {
+	if a.DB.R.QueryRowContext(ctx, "SELECT id FROM automations WHERE kind = 'webhook' AND enabled = 1 AND json_extract(state, '$.token') = ?", token).Scan(&id) != nil {
+		return "", missing("webhook")
 	}
-	var id string
-	if list.Next() {
-		err = list.Scan(&id)
-	}
-	list.Close()
-	if err != nil || id == "" {
-		return missing("webhook")
-	}
+	return id, nil
+}
+
+// IncomingWebhook starts an automation with what a program sent.
+func (a *App) IncomingWebhook(ctx context.Context, id string, body map[string]any) error {
 	vars := map[string]string{}
 	flatten("", body, vars)
 	key := cmp.Or(vars["id"], store.ID("hook"))
@@ -972,7 +970,7 @@ func (a *App) readFeed(ctx context.Context, link string) (entries []map[string]s
 		return nil, "", err
 	}
 	req.Header.Set("User-Agent", social.UserAgent)
-	res, err := netguard.Client(a.PrivateURLs).Do(req)
+	res, err := netguard.Client(true).Do(req)
 	if err != nil {
 		return nil, "", err
 	}

@@ -24,7 +24,92 @@ type Info struct {
 	Seconds       float64
 }
 
-const maxPixels = 60_000_000 // decoding takes 4 bytes per pixel
+// MaxDecoded is the most memory an image may take once decoded. Phone photos of
+// 48 megapixels fit, and a small server survives them.
+const MaxDecoded = 128 << 20
+
+// decoded estimates how many bytes the decoders of the standard library use.
+func decoded(f io.ReadSeeker, mime string, pixels int64) int64 {
+	var h [30]byte
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return pixels * 8
+	}
+	if _, err := io.ReadFull(f, h[:]); err != nil {
+		return pixels * 4
+	}
+	switch mime {
+	case "image/png":
+		depth, kind, interlaced := int64(h[24]), h[25], h[28] == 1
+		size := pixels * 4
+		if kind == 3 || kind == 0 {
+			size = pixels
+		}
+		if depth == 16 {
+			size *= 2
+		}
+		if interlaced {
+			size *= 2
+		}
+		return size
+	case "image/jpeg":
+		return pixels * jpegBytes(f) / 8
+	case "image/gif":
+		return pixels
+	case "image/webp":
+		if string(h[12:16]) == "VP8 " {
+			return pixels * 3 / 2
+		}
+		return pixels * 8
+	}
+	return pixels * 4
+}
+
+// jpegBytes returns the bytes per eight pixels. A progressive JPEG also keeps
+// four bytes for every sample until the end.
+func jpegBytes(f io.ReadSeeker) int64 {
+	const most = 8 * 20 // four full components, progressive
+	at := int64(2)
+	for {
+		var h [4]byte
+		if _, err := f.Seek(at, io.SeekStart); err != nil {
+			return most
+		}
+		if _, err := io.ReadFull(f, h[:]); err != nil || h[0] != 0xff {
+			return most
+		}
+		if h[1] == 0xff { // padding
+			at++
+			continue
+		}
+		size := int64(binary.BigEndian.Uint16(h[2:]))
+		if h[1] < 0xc0 || h[1] > 0xc2 {
+			at += 2 + size
+			continue
+		}
+		var sof [18]byte
+		n, _ := io.ReadFull(f, sof[:])
+		var samples, wide, tall int64
+		if n < 6 || n < 6+3*int(sof[5]) {
+			return most
+		}
+		for i := range int(sof[5]) {
+			hv := sof[6+3*i+1]
+			x, y := int64(hv>>4), int64(hv&15)
+			samples, wide, tall = samples+x*y, max(wide, x), max(tall, y)
+		}
+		if wide*tall == 0 {
+			return most
+		}
+		per := (8*samples + wide*tall - 1) / (wide * tall)
+		if sof[5] == 4 {
+			per += 8 * 4 // converted once more
+		}
+		if h[1] == 0xc2 {
+			per += 4 * 8 * samples / (wide * tall)
+		}
+		return per
+	}
+}
 
 // File inspects the file at path.
 func File(path string) (Info, error) {
@@ -67,8 +152,8 @@ func File(path string) (Info, error) {
 			return in, errors.New("the image is damaged")
 		}
 		in.Width, in.Height = c.Width, c.Height
-		if c.Width*c.Height > maxPixels {
-			return in, fmt.Errorf("the image has more than %d megapixels", maxPixels/1_000_000)
+		if pixels := int64(c.Width) * int64(c.Height); decoded(f, in.Mime, pixels) > MaxDecoded {
+			return in, fmt.Errorf("the image is too big, with %d megapixels. Make it smaller or save it as a normal JPEG", pixels/1_000_000)
 		}
 		if in.Mime == "image/jpeg" && Orientation(path) >= 5 {
 			in.Width, in.Height = in.Height, in.Width

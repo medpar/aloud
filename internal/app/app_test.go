@@ -144,7 +144,7 @@ func newWorld(t *testing.T) *world {
 	social.Register(w.net)
 	social.Register(&fakeNet{id: "other", running: map[string]int{}})
 	w.open()
-	if _, err := w.Signup(context.Background(), SignupInput{Email: "me@example.com", Password: "correct horse battery", Name: "Ana", Timezone: "Europe/Madrid"}); err != nil {
+	if _, err := w.Signup(context.Background(), SignupInput{Email: "me@example.com", Password: "correct horse battery", Name: "Ana", Timezone: "Europe/Madrid"}, "test"); err != nil {
 		t.Fatal(err)
 	}
 	w.connect("fake", "acme")
@@ -356,7 +356,22 @@ func TestApproval(t *testing.T) {
 		t.Fatal(err)
 	}
 	token := link.URL[strings.LastIndex(link.URL, "/")+1:]
-	if _, err := w.DecideByLink(context.Background(), token, SharedDecision{Name: "Luis", Approve: true}); err != nil {
+	seen, err := w.OpenShare(context.Background(), token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// What people approve is what they read, not what it became meanwhile.
+	time.Sleep(2 * time.Millisecond)
+	if _, err := w.UpdatePost(agent, PostInput{ID: p.ID, Text: str("other words")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.DecideByLink(context.Background(), token, SharedDecision{Name: "Luis", Approve: true, Seen: &seen.Post.Updated}); err == nil {
+		t.Fatal("approved words that nobody read")
+	}
+	if seen, err = w.OpenShare(context.Background(), token); err != nil || seen.Post.Text != "other words" {
+		t.Fatal(seen, err)
+	}
+	if _, err := w.DecideByLink(context.Background(), token, SharedDecision{Name: "Luis", Approve: true, Seen: &seen.Post.Updated}); err != nil {
 		t.Fatal(err)
 	}
 	w.until("published", func() bool { return w.status(p.ID) == Published })
@@ -470,10 +485,28 @@ func TestQueueAndRepeat(t *testing.T) {
 	}
 }
 
-func TestNextRepeatKeepsTheEndOfTheMonth(t *testing.T) {
-	d := time.Date(2027, 1, 31, 9, 0, 0, 0, time.UTC)
-	if got := nextRepeat(d, Repeat{Unit: "month"}); got.Format(time.DateOnly) != "2027-02-28" {
-		t.Fatal(got)
+func TestRepeatsCountFromTheFirst(t *testing.T) {
+	ny, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		from time.Time
+		unit string
+		want string
+	}{
+		{time.Date(2027, 1, 31, 9, 0, 0, 0, time.UTC), "month", "2027-02-28 09:00, 2027-03-31 09:00, 2027-04-30 09:00"},
+		{time.Date(2027, 3, 13, 2, 30, 0, 0, ny), "day", "2027-03-14 03:30, 2027-03-15 02:30, 2027-03-16 02:30"}, // 02:30 does not exist on the 14th
+	} {
+		var got []string
+		at := c.from
+		for range 3 {
+			at = nextRepeat(c.from, Repeat{Unit: c.unit}, at)
+			got = append(got, at.Format("2006-01-02 15:04"))
+		}
+		if s := strings.Join(got, ", "); s != c.want && s != strings.Replace(c.want, "03:30", "01:30", 1) {
+			t.Errorf("%s: %s", c.unit, s)
+		}
 	}
 }
 
@@ -494,6 +527,13 @@ func TestMonthlyCap(t *testing.T) {
 	w.until("second refused", func() bool { return w.status(q.ID) == Failed })
 	if got := w.net.sent(); len(got) != 1 {
 		t.Fatal(got)
+	}
+	// Deleting the post does not give the money back.
+	if err := w.DeletePost(w.ctx, p.ID); err != nil {
+		t.Fatal(err)
+	}
+	if usd := w.spent(w.ctx, list[0].ID); usd != 0.2 {
+		t.Fatal(usd)
 	}
 }
 

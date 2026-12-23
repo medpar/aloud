@@ -17,6 +17,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/medpar/vocero/internal/netguard"
 )
 
 // UserAgent identifies this program to networks.
@@ -25,7 +27,9 @@ const UserAgent = "Vocero/1 (+https://github.com/medpar/vocero)"
 // HTTP is shared by every adapter. The transport is replaceable in tests.
 var HTTP = &http.Client{
 	Timeout: 0, // uploads can be long; every call has a context deadline
-	Transport: &http.Transport{
+	// People type in the server of some networks, so none may point at this
+	// machine or its private network.
+	Transport: netguard.Transport(&http.Transport{
 		Proxy:                 http.ProxyFromEnvironment,
 		MaxIdleConns:          16,
 		MaxIdleConnsPerHost:   2,
@@ -33,7 +37,7 @@ var HTTP = &http.Client{
 		TLSHandshakeTimeout:   15 * time.Second,
 		ResponseHeaderTimeout: 120 * time.Second,
 		ForceAttemptHTTP2:     true,
-	},
+	}),
 }
 
 const maxResponse = 8 << 20
@@ -82,10 +86,10 @@ type ErrorReader func(r *Response, e *Error)
 
 type watchKey struct{}
 
-// WatchPublish calls fn(true) right before a call marked Publishes is sent and
-// fn(false) once it returned. The core records it, so after a crash it knows
-// whether a post might have gone out without an answer.
-func WatchPublish(ctx context.Context, fn func(inFlight bool)) context.Context {
+// WatchPublish calls fn right before a call marked Publishes is sent. The core
+// records it, so after a crash it knows that a post might have gone out without
+// an answer. When fn fails, nothing is sent.
+func WatchPublish(ctx context.Context, fn func() error) context.Context {
 	return context.WithValue(ctx, watchKey{}, fn)
 }
 
@@ -104,9 +108,12 @@ func Call(ctx context.Context, r Request, out any, read ErrorReader) (*Response,
 		return nil, err
 	}
 	if r.Publishes {
-		if watch, ok := ctx.Value(watchKey{}).(func(bool)); ok {
-			watch(true)
-			defer watch(false)
+		if watch, ok := ctx.Value(watchKey{}).(func() error); ok {
+			if err := watch(); err != nil {
+				e := Errf(Transient, "Vocero could not write to its database, so it did not send the post.").WithFix("Check that the disk is not full.")
+				e.Err = err
+				return nil, e
+			}
 		}
 	}
 	res, err := HTTP.Do(req)

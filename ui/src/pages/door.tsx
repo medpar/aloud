@@ -11,7 +11,7 @@ const words = {
   join: { title: 'Join the workspace', button: 'Join' },
 }
 
-export function Door({ mode }: { mode: keyof typeof words }) {
+export function Door({ mode, locked }: { mode: keyof typeof words; locked?: boolean }) {
   const place = usePlace()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -24,12 +24,20 @@ export function Door({ mode }: { mode: keyof typeof words }) {
     setError(undefined)
     try {
       if (mode === 'login') await api('POST', '/auth/login', { email, password })
-      else await api('POST', '/auth/signup', { name, email, password, timezone: myZone, invite: mode === 'join' ? place.path.split('/')[2] : undefined })
+      else await api('POST', '/auth/signup', { name, email, password, timezone: myZone, invite: place.path.startsWith('/join/') ? place.path.split('/')[2] : undefined })
       location.assign(mode === 'login' ? location.pathname + location.search : mode === 'signup' ? '/accounts' : '/posts')
     } catch (e) {
       setError(e)
     }
   }
+  if (locked) return (
+    <main class="door">
+      <div>
+        <Wordmark />
+        <div class="sheet"><h1>Set up Vocero</h1><p>This server is on the internet, so only you should create its first account. Open the setup link that Vocero wrote to its log when it started.</p></div>
+      </div>
+    </main>
+  )
   return (
     <main class="door">
       <div>

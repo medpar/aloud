@@ -7,6 +7,7 @@ services:
       - "127.0.0.1:4180:4180" # put a reverse proxy with HTTPS in front
     environment:
       VOCERO_URL: http://localhost:4180 # the address people and networks use
+      GOMEMLIMIT: 200MiB # tidy up before the limit below
     volumes:
       - vocero:/data
     read_only: true

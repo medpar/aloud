@@ -254,7 +254,7 @@ function List({ filters }: { filters: Filters }) {
     say(`Deleted ${many(n, 'post')}`)
   }
   const approve = async () => {
-    for (const p of chosen) if (p.status === 'review') await act('POST', `/v1/posts/${p.id}/review`, { approve: true })
+    for (const p of chosen) if (p.status === 'review') await act('POST', `/v1/posts/${p.id}/review`, { approve: true, seen: p.updatedAt })
     setPicked(new Set())
     refresh('/v1/posts', '/v1/overview')
   }

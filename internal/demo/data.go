@@ -62,7 +62,7 @@ var history = []struct {
 
 // Fill writes a workspace with two months of history.
 func Fill(ctx context.Context, a *app.App) error {
-	if _, err := a.Signup(ctx, app.SignupInput{Name: "Ana Ruiz", Email: Email, Password: Password, Timezone: "Europe/Madrid"}); err != nil {
+	if _, err := a.Signup(ctx, app.SignupInput{Name: "Ana Ruiz", Email: Email, Password: Password, Timezone: "Europe/Madrid"}, "demo"); err != nil {
 		return err
 	}
 	profiles, err := a.ListProfiles(ctx)

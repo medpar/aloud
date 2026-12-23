@@ -11,7 +11,7 @@ CREATE TABLE sessions (
   expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL
 ) WITHOUT ROWID;
 CREATE TABLE invites (
-  hash TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, role TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
+  hash TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, role TEXT NOT NULL, maker TEXT NOT NULL,
   expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL
 ) WITHOUT ROWID;
 CREATE TABLE api_keys (
@@ -49,10 +49,10 @@ CREATE TABLE connect_links (
 CREATE TABLE media (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL,
   width INTEGER NOT NULL DEFAULT 0, height INTEGER NOT NULL DEFAULT 0, seconds REAL NOT NULL DEFAULT 0,
-  alt TEXT NOT NULL DEFAULT '', sha TEXT NOT NULL, purged INTEGER NOT NULL DEFAULT 0, actor TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL
+  alt TEXT NOT NULL DEFAULT '', sha TEXT NOT NULL, purged INTEGER NOT NULL DEFAULT 0, owner TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL
 ) WITHOUT ROWID;
 CREATE INDEX media_sha ON media (sha);
-CREATE TABLE upload_links (hash TEXT PRIMARY KEY, media TEXT NOT NULL DEFAULT '', expires_at INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TABLE upload_links (hash TEXT PRIMARY KEY, owner TEXT NOT NULL DEFAULT '', media TEXT NOT NULL DEFAULT '', expires_at INTEGER NOT NULL) WITHOUT ROWID;
 
 CREATE TABLE posts (
   id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profiles, status TEXT NOT NULL,
@@ -75,8 +75,12 @@ CREATE TABLE targets (
   error TEXT NOT NULL DEFAULT '', warnings TEXT NOT NULL DEFAULT '', cost REAL NOT NULL DEFAULT 0, published_at INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 CREATE INDEX targets_post ON targets (post_id);
-CREATE INDEX targets_due ON targets (status, due_at);
+CREATE INDEX targets_due ON targets (account_id, status, due_at);
+CREATE INDEX targets_status ON targets (status) WHERE status = 'publishing';
 CREATE INDEX targets_remote ON targets (account_id, remote_id);
+CREATE TABLE spending (
+  account_id TEXT NOT NULL REFERENCES accounts ON DELETE CASCADE, what TEXT NOT NULL, usd REAL NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (account_id, what)
+) WITHOUT ROWID;
 CREATE TABLE notes (
   id TEXT PRIMARY KEY, post_id TEXT NOT NULL REFERENCES posts ON DELETE CASCADE, author TEXT NOT NULL, text TEXT NOT NULL, created_at INTEGER NOT NULL
 ) WITHOUT ROWID;

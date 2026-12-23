@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"database/sql"
+	"slices"
 	"strings"
 	"time"
 
@@ -14,6 +15,8 @@ type Decision struct {
 	ID      string `path:"id" json:"-"`
 	Approve bool   `json:"approve" doc:"false sends it back to drafts."`
 	Note    string `json:"note,omitempty" doc:"What to change, or a comment."`
+	// Seen makes sure that people approve what they read.
+	Seen *time.Time `json:"seen,omitempty" doc:"updatedAt of the post you looked at. If it changed since then, nothing is decided."`
 }
 
 // Decide ends the review of a post.
@@ -29,6 +32,10 @@ func (a *App) Decide(ctx context.Context, in Decision) (*Post, error) {
 	if p.Status != InReview {
 		return nil, conflict("This post is not waiting for approval.")
 	}
+	changed := conflict("The post changed after you opened it.").with("Look at it again before you decide.")
+	if in.Seen != nil && !in.Seen.Equal(p.Updated) {
+		return nil, changed
+	}
 	state := ReviewState{Status: "changes", By: who.Name, At: a.Now(), Note: strings.TrimSpace(in.Note)}
 	status, target, at := Draft, held, int64(0)
 	if in.Approve {
@@ -39,12 +46,12 @@ func (a *App) Decide(ctx context.Context, in Decision) (*Post, error) {
 		}
 	}
 	err = a.DB.Tx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.Exec("UPDATE posts SET status = ?, review = ?, scheduled_at = iif(?1 = 'draft', scheduled_at, ?), updated_at = ? WHERE id = ? AND status = 'review'", status, store.JSON(state), at, a.now(), p.ID)
+		res, err := tx.Exec("UPDATE posts SET status = ?, review = ?, scheduled_at = iif(?1 = 'draft', scheduled_at, ?), updated_at = ? WHERE id = ? AND status = 'review' AND updated_at = ?", status, store.JSON(state), at, a.now(), p.ID, store.MS(p.Updated))
 		if err != nil {
 			return err
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
-			return conflict("Someone else already decided.")
+			return changed
 		}
 		if state.Note != "" {
 			if _, err := tx.Exec("INSERT INTO notes VALUES (?, ?, ?, ?, ?)", store.ID("not"), p.ID, who.Name, state.Note, a.now()); err != nil {
@@ -167,15 +174,22 @@ func (a *App) OpenShare(ctx context.Context, token string) (*Shared, error) {
 		return nil, err
 	}
 	out.CanApprove = out.CanApprove && out.Post.Status == InReview
-	out.Notes, err = a.Notes(ctx, id)
+	// What the team tells each other is not for whoever has the link.
+	all, err := a.Notes(ctx, id)
+	out.Notes = slices.DeleteFunc(all, func(n Note) bool { return !strings.HasSuffix(n.Author, byLink) })
 	return out, err
 }
+
+// byLink ends the name of people who answered through a share link.
+const byLink = " (by link)"
 
 // SharedDecision is an answer given through a share link.
 type SharedDecision struct {
 	Name    string `json:"name"`
 	Approve bool   `json:"approve"`
 	Note    string `json:"note,omitempty"`
+
+	Seen *time.Time `json:"seen" doc:"updatedAt of the post as it was shown."`
 }
 
 // DecideByLink approves or sends back a post through a share link.
@@ -191,8 +205,11 @@ func (a *App) DecideByLink(ctx context.Context, token string, in SharedDecision)
 	if name == "" || len(name) > 80 {
 		return nil, bad("name", "Write your name.")
 	}
-	guest := &Actor{Kind: "guest", ID: "guest", Name: name + " (by link)", Role: "write", Profiles: []string{s.Post.ProfileID}}
-	if _, err := a.Decide(As(ctx, guest), Decision{ID: s.Post.ID, Approve: in.Approve, Note: in.Note}); err != nil {
+	if in.Seen == nil {
+		return nil, bad("seen", "Say which version of the post you looked at.")
+	}
+	guest := &Actor{Kind: "guest", ID: "guest", Name: name + byLink, Role: "write", Profiles: []string{s.Post.ProfileID}}
+	if _, err := a.Decide(As(ctx, guest), Decision{ID: s.Post.ID, Approve: in.Approve, Note: in.Note, Seen: in.Seen}); err != nil {
 		return nil, err
 	}
 	return a.OpenShare(ctx, token)
