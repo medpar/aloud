@@ -16,5 +16,5 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: make ui
       - run: make check
-      - name: The API types are up to date
-        run: make types && git diff --exit-code ui/src/types.ts
+      - name: Generated files are up to date
+        run: make types docs && git diff --exit-code ui/src/types.ts docs/networks.md

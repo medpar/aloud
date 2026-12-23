@@ -33,6 +33,7 @@ type fakeNet struct {
 	running   map[string]int
 	maxInRow  int
 	refreshes int
+	reads     int // that cost money
 }
 
 func (f *fakeNet) Info() social.Info {
@@ -81,9 +82,13 @@ func (f *fakeNet) Publish(ctx context.Context, a *social.Account, p *social.Post
 	return &social.Published{ID: id, URL: "https://example.com/" + id}, nil
 }
 
-func (f *fakeNet) Comments(context.Context, *social.Account, social.CommentQuery) ([]social.Comment, error) {
+func (f *fakeNet) Comments(_ context.Context, a *social.Account, _ social.CommentQuery) ([]social.Comment, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.price > 0 {
+		f.reads++
+		a.Charge(fmt.Sprint("read ", f.reads), 0.1)
+	}
 	return f.comments, nil
 }
 
@@ -534,6 +539,37 @@ func TestMonthlyCap(t *testing.T) {
 	}
 	if usd := w.spent(w.ctx, list[0].ID); usd != 0.2 {
 		t.Fatal(usd)
+	}
+}
+
+// The limit is for everything the network charges, not only for posts.
+func TestMonthlyCapStopsReading(t *testing.T) {
+	w := newWorld(t)
+	w.net.price = 0.2
+	list, _ := w.ListAccounts(w.ctx, AccountQuery{})
+	most, on := 0.15, true
+	if _, err := w.UpdateAccount(w.ctx, AccountInput{ID: list[0].ID, Settings: &AccountSettings{MonthlyCap: &most, Inbox: &on}}); err != nil {
+		t.Fatal(err)
+	}
+	w.run()
+	again := func() {
+		if _, err := w.DB.W.Exec("UPDATE accounts SET inbox_at = 0"); err != nil {
+			t.Fatal(err)
+		}
+		w.Wake()
+		time.Sleep(60 * time.Millisecond)
+	}
+	for range 5 {
+		again()
+	}
+	w.net.mu.Lock()
+	reads := w.net.reads
+	w.net.mu.Unlock()
+	if usd := w.spent(w.ctx, list[0].ID); reads != 2 || usd != 0.2 {
+		t.Fatal(reads, usd)
+	}
+	if err := w.commentOn(w.ctx, list[0].ID, "fake-1", "hi"); err == nil || !strings.Contains(err.Error(), "for this month") {
+		t.Fatal(err)
 	}
 }
 

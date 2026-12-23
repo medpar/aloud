@@ -49,6 +49,11 @@ func (a *App) dueMetrics(ctx context.Context) time.Time {
 			_, _ = a.DB.W.ExecContext(ctx, "UPDATE accounts SET metrics_at = ? WHERE id = ?", a.now()+86_400_000, id)
 			continue
 		}
+		if a.afford(ctx, x) != nil {
+			n := a.Now()
+			_, _ = a.DB.W.ExecContext(ctx, "UPDATE accounts SET metrics_at = ? WHERE id = ?", store.MS(time.Date(n.Year(), n.Month()+1, 1, 0, 0, 0, 0, time.UTC)), id)
+			continue
+		}
 		_, _ = a.DB.W.ExecContext(ctx, "UPDATE accounts SET metrics_at = ? WHERE id = ?", a.now()+6*3_600_000, id)
 		if !a.spawn(a.chores, func() { a.measure(ctx, x) }) {
 			_, _ = a.DB.W.ExecContext(ctx, "UPDATE accounts SET metrics_at = ? WHERE id = ?", at, id)
@@ -187,6 +192,9 @@ func (a *App) RefreshMetrics(ctx context.Context, account string) (*Account, err
 	}
 	if !a.readsMetrics(x) {
 		return nil, conflict("Metrics are off for this account.").with("Turn them on in the account's settings.")
+	}
+	if err := a.afford(ctx, x); err != nil {
+		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()

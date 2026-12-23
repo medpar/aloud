@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -162,7 +163,7 @@ func health(ctx context.Context) error {
 
 func backup(ctx context.Context, args []string) error {
 	if len(args) != 1 {
-		return errors.New("say where to write it: vocero backup vocero-backup.db")
+		return errors.New("say where to write it: vocero backup vocero-backup.db, or - to print it")
 	}
 	c := fromEnv()
 	db, err := store.Open(c.data, c.secret)
@@ -170,6 +171,20 @@ func backup(ctx context.Context, args []string) error {
 		return err
 	}
 	defer db.Close()
+	if args[0] == "-" {
+		file := filepath.Join(c.data, "backup-"+store.Secret()+".tmp")
+		defer os.Remove(file)
+		if err := db.Backup(ctx, file); err != nil {
+			return err
+		}
+		f, err := os.Open(file)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		_, err = io.Copy(os.Stdout, f)
+		return err
+	}
 	if err := db.Backup(ctx, args[0]); err != nil {
 		return err
 	}

@@ -349,6 +349,9 @@ func (a *App) Reply(ctx context.Context, in ReplyInput) (*Item, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := a.afford(ctx, x); err != nil {
+		return nil, err
+	}
 	sa, err := a.ready(ctx, x)
 	if err != nil {
 		return nil, a.explainFor(ctx, x, err)
@@ -569,6 +572,9 @@ func (a *App) Engage(ctx context.Context, in EngageInput) error {
 	}
 	if !slices.Contains(e.Actions(), in.Action) {
 		return bad("action", "%s supports: %s.", social.Get(x.Platform).Info().Name, strings.Join(e.Actions(), ", "))
+	}
+	if err := a.afford(ctx, x); err != nil {
+		return err
 	}
 	sa, err := a.ready(ctx, x)
 	if err != nil {
@@ -821,6 +827,11 @@ func (a *App) dueInboxes(ctx context.Context) time.Time {
 		}
 		if !a.readsInbox(x) {
 			_, _ = a.DB.W.ExecContext(ctx, "UPDATE accounts SET inbox_at = ? WHERE id = ?", a.now()+86_400_000, id)
+			continue
+		}
+		if a.afford(ctx, x) != nil {
+			n := a.Now()
+			_, _ = a.DB.W.ExecContext(ctx, "UPDATE accounts SET inbox_at = ? WHERE id = ?", store.MS(time.Date(n.Year(), n.Month()+1, 1, 0, 0, 0, 0, time.UTC)), id)
 			continue
 		}
 		// Reserve the turn before starting, so nothing reads it twice.

@@ -880,6 +880,9 @@ func (a *App) commentOn(ctx context.Context, account, remote, text string) error
 	if !ok || remote == "" {
 		return social.ErrUnsupported("Commenting")
 	}
+	if err := a.afford(ctx, x); err != nil {
+		return err
+	}
 	sa, err := a.ready(ctx, x)
 	if err != nil {
 		return a.explainFor(ctx, x, err)

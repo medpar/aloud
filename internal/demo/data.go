@@ -159,6 +159,9 @@ func past(ctx context.Context, a *app.App, profile string, accounts, pics []stri
 					target, id, accounts[i], h.platform, remote, link(h.platform, h.user, remote), map[bool]float64{true: 0.015}[h.platform == "x"], store.MS(at.Add(4*time.Second))); err != nil {
 					return err
 				}
+				if err := run("INSERT INTO spending SELECT account_id, id, cost, published_at FROM targets WHERE id = ? AND cost > 0", target); err != nil {
+					return err
+				}
 				boost := (0.45 + 0.9*r.Float64()) * (1 + 0.35*float64(at.Hour()/16)) * (1.25 - float64(k)*0.009)
 				views := h.reach * boost
 				likes := views * (0.018 + 0.03*r.Float64())

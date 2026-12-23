@@ -39,6 +39,9 @@ type talk struct {
 // Simulate replaces every network with a simulated one.
 func Simulate() {
 	for _, in := range social.All() {
+		if len(in.App) > 0 {
+			in.Connect = nil // another way in than the main one
+		}
 		in.App, in.Setup, in.Callback = nil, nil, false
 		social.Register(network{in})
 	}

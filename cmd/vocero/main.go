@@ -24,7 +24,7 @@ const usage = `Vocero publishes to your social media accounts.
 Server
   vocero serve                      Start the server
   vocero demo                       Try it with sample data and simulated networks
-  vocero backup FILE                Copy the database while it runs
+  vocero backup FILE                Copy the database while it runs (- prints it)
   vocero openapi                    Print the description of the API
   vocero password EMAIL             Set a new password for someone locked out
 

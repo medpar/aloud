@@ -230,7 +230,8 @@ func (a *App) Account(ctx context.Context, id string) (*Account, error) {
 
 // open decrypts an account for an adapter.
 func (a *App) open(ctx context.Context, x *Account) (*social.Account, error) {
-	s := &social.Account{ID: x.ID, Platform: x.Platform, ExternalID: x.external, Username: x.Username, Name: x.Name, Avatar: x.Avatar, URL: x.URL, Meta: x.meta}
+	s := &social.Account{ID: x.ID, Platform: x.Platform, ExternalID: x.external, Username: x.Username, Name: x.Name, Avatar: x.Avatar, URL: x.URL, Meta: x.meta,
+		Bill: func(what string, usd float64) { a.spend(ctx, x, what, usd) }}
 	if s.Meta == nil {
 		s.Meta = map[string]string{}
 	}
@@ -268,6 +269,16 @@ func (a *App) spend(ctx context.Context, x *Account, what string, usd float64) {
 	if err != nil {
 		a.Log.Error("saving a cost", "account", x.ID, "err", err)
 	}
+}
+
+// afford refuses what is not a post when the monthly limit is used up. Posts
+// are checked one by one, with their price.
+func (a *App) afford(ctx context.Context, x *Account) error {
+	most := x.Settings.MonthlyCap
+	if most == nil || a.spent(ctx, x.ID) < *most {
+		return nil
+	}
+	return conflict("%s has spent its $%.2f for this month.", x.label(), *most).with("Raise the limit in the account's settings, or wait for next month.")
 }
 
 // AccountInput changes an account.

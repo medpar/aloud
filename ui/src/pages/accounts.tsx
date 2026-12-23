@@ -122,8 +122,8 @@ function Edit({ a, close }: { a: Account; close: () => void }) {
   return (
     <Box title={`${networkNames[a.platform]} ${a.username || a.name}`} onClose={close}>
       <form onSubmit={(e) => { e.preventDefault(); void save() }}>
-        <Check checked={inbox} onInput={setInbox} help={paid ? 'X charges for each one it reads.' : undefined}>Bring comments and messages to the inbox</Check>
-        <Check checked={metrics} onInput={setMetrics} help={paid ? 'X charges about $0.001 per post it reads.' : undefined}>Read how posts are doing</Check>
+        <Check checked={inbox} onInput={setInbox} help={paid ? 'X charges about $0.015 for each new comment or message, because it bills the person who wrote too.' : undefined}>Bring comments and messages to the inbox</Check>
+        <Check checked={metrics} onInput={setMetrics} help={paid ? 'X charges $0.001 to $0.005 a day for each post it reads.' : undefined}>Read how posts are doing</Check>
         {paid && <Input label="Most to spend per month, in dollars" type="number" min="0" step="0.5" value={cap} onInput={setCap} placeholder="No limit" help="Vocero stops using X for the month when it gets there." />}
         {profiles.length > 1 && <Pick label="Profile" value={profile} onInput={setProfile} choices={profiles.map((p) => [p.id, p.name])} />}
         <div class="row" style={{ justifyContent: 'flex-end' }}><Btn onClick={close}>Cancel</Btn><Btn type="submit" main>Save changes</Btn></div>

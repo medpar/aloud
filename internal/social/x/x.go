@@ -46,6 +46,7 @@ func (provider) Info() social.Info {
 		App: []social.Field{
 			{Key: "client_id", Label: "Client ID", Type: "string", Required: true, Help: "The OAuth 2.0 client ID, not the API key."},
 			{Key: "client_secret", Label: "Client secret", Type: "secret", Required: true},
+			{Key: "owner", Label: "Account that owns the app", Type: "string", Help: "The username you signed in to console.x.com with. Reading its own posts and mentions costs $0.001 instead of $0.005, and Vocero counts it that way."},
 		},
 		Limits: social.Limits{
 			Text: 280, TextUnit: social.XWeighted,
@@ -81,7 +82,7 @@ func (provider) Info() social.Info {
 		SetupURL: "https://console.x.com",
 		Notes: []string{
 			"The official API charges $0.015 per post and $0.20 per post that contains a link. A thread pays for each of its posts.",
-			"Reading also costs money: $0.001 for each of your own posts and mentions when you own the developer app, $0.005 when you do not, and $0.010 for each private message.",
+			"Reading also costs money: $0.001 for each of your own posts and mentions when the account owns the developer app, $0.005 when it does not, and $0.010 for each private message and each person who wrote. X charges for the same thing once per day.",
 			"Through Buffer posting is free. Its free plan allows 3 channels and 1,000 API requests per channel every 30 days, and one post uses about three. Comments, private messages, polls and deleting are not available that way.",
 			"Buffer's API terms forbid automated queries and services similar to Buffer, so Buffer could close the account you use for this. The official API is the safe choice.",
 			"X removed likes, follows and quote posts from pay-per-use apps in April 2026.",

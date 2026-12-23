@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"math"
 	"mime"
 	"mime/multipart"
 	"net/http"
@@ -455,4 +456,42 @@ func TestEngage(t *testing.T) {
 	}
 	kind(t, provider{}.Engage(ctx, official(), social.Like, "20"), social.Unsupported)
 	kind(t, provider{}.Engage(ctx, official(), social.Repost, "https://x.com/jack"), social.Invalid)
+}
+
+// Everything X bills is counted, and what was read twice on a day once.
+func TestCharges(t *testing.T) {
+	f := socialtest.NewFake(t)
+	f.JSON(mentions, 200, `{"data":[{"id":"1","text":"hi","author_id":"7","created_at":"2026-12-01T10:00:00Z"}],"includes":{"users":[{"id":"7","username":"ana"}]}}`)
+	posting(f)
+	bill := map[string]float64{}
+	a := official()
+	a.Bill = func(what string, usd float64) { bill[what] = usd }
+	total := func() (sum float64) {
+		for _, usd := range bill {
+			sum += usd
+		}
+		return math.Round(sum*1000) / 1000
+	}
+	for range 2 {
+		if _, err := (provider{}).Comments(ctx, a, social.CommentQuery{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if total() != 0.015 { // a post at 0.005 and its author at 0.010
+		t.Error(bill)
+	}
+	clear(bill)
+	a.App["owner"] = "@xdevelopers"
+	if _, err := (provider{}).Comments(ctx, a, social.CommentQuery{}); err != nil || total() != 0.011 {
+		t.Error(bill, err)
+	}
+	clear(bill)
+	for _, text := range []string{"thanks", "see https://example.com"} {
+		if _, err := (provider{}).Reply(ctx, a, social.Comment{ID: "1"}, text); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if total() != 0.215 {
+		t.Error(bill)
+	}
 }

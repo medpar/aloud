@@ -69,7 +69,8 @@ main { background: var(--paper); padding-bottom: var(--gap); }
 .flow .to li svg { width: 20px; height: 20px; fill: currentColor; }
 .flow .wires { width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .flow .wires path { vector-effect: non-scaling-stroke; }
-.flow .box { background: var(--casing); border-radius: 8px; padding: 28px; align-self: stretch; display: grid; align-content: space-between; gap: 28px; }
+.flow .box { background: var(--casing); border-radius: 8px; padding: 28px; align-self: stretch; display: flex; flex-direction: column; }
+.flow .box h3 { margin: auto 0 14px; padding-top: 28px; font-size: 40px; line-height: 1; letter-spacing: -0.035em; }
 .holes { width: 100%; height: auto; fill: var(--ink); }
 .flow ol { list-style: none; padding: 0; }
 .flow ol li { border-top: 1px solid var(--line); padding: 11px 0; display: block; min-height: 0; }

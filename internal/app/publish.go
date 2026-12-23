@@ -585,7 +585,7 @@ func (a *App) dueCleanup(ctx context.Context) time.Time {
 			{"DELETE FROM deliveries WHERE created_at < ?", now - 14*day},
 			{"DELETE FROM runs WHERE status IN ('done', 'failed', 'stopped') AND created_at < ?", now - 90*day},
 			{"DELETE FROM activity WHERE at < ?", now - 180*day},
-			{"DELETE FROM spending WHERE at < ?", now - 400*day},
+			{"DELETE FROM spending WHERE at < ?", now - 32*day}, // only this month counts
 			{"DELETE FROM post_days WHERE day < strftime('%Y-%m-%d', ? / 1000, 'unixepoch')", now - 730*day},
 		} {
 			if _, err := a.DB.W.ExecContext(ctx, q.sql, q.arg); err != nil {

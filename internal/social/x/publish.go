@@ -296,5 +296,8 @@ func (provider) Delete(ctx context.Context, a *social.Account, postID string) er
 	if errors.As(err, &e) && e.Status == http.StatusNotFound {
 		return nil // already gone
 	}
+	if err == nil {
+		did(a, "delete", priceUndo)
+	}
 	return err
 }

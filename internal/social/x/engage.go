@@ -26,20 +26,29 @@ func (provider) Engage(ctx context.Context, a *social.Account, action, target st
 		return err
 	}
 	r := social.Request{URL: "/users/" + a.ExternalID}
+	usd := priceAct
 	switch action {
 	case social.Repost, social.Unrepost:
 		r.URL += "/retweets"
 	case social.Bookmark, social.Unbookmark:
 		r.URL += "/bookmarks"
+		usd = priceManage
 	default:
 		return social.Errf(social.Unsupported, "X does not offer the action %q to pay-per-use apps.", action)
+	}
+	if action == social.Unrepost {
+		usd = priceUndo
 	}
 	if strings.HasPrefix(action, "un") {
 		r.Method, r.URL = http.MethodDelete, r.URL+"/"+id
 	} else {
 		r.JSON = map[string]string{"tweet_id": id}
 	}
-	return call(ctx, a, r, nil)
+	err = call(ctx, a, r, nil)
+	if err == nil {
+		did(a, action, usd)
+	}
+	return err
 }
 
 type dm struct {
@@ -71,6 +80,12 @@ func events(ctx context.Context, a *social.Account, path string, since time.Time
 		}
 		includes.Includes.Users = append(includes.Includes.Users, p.Includes.Users...)
 		includes.Includes.Media = append(includes.Includes.Media, p.Includes.Media...)
+		for _, u := range p.Includes.Users {
+			read(a, "user", u.ID, priceReadUser)
+		}
+		for _, e := range p.Data {
+			read(a, "message", e.ID, priceReadMessage)
+		}
 		for _, e := range p.Data {
 			if e.CreatedAt.Before(since) {
 				return
@@ -184,6 +199,7 @@ func send(ctx context.Context, a *social.Account, path, text string, media []soc
 	if err := call(ctx, a, social.Request{URL: path, JSON: body, Publishes: true}, &out); err != nil {
 		return nil, err
 	}
+	did(a, "message", priceMessage)
 	return &social.Message{ID: out.Data.ID, ConversationID: out.Data.Chat, Text: text, Mine: true, At: time.Now().UTC(),
 		From: social.Person{ID: a.ExternalID, Name: a.Name, Username: a.Username, Avatar: a.Avatar}}, nil
 }

@@ -3,17 +3,54 @@ package x
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/medpar/vocero/internal/social"
 )
 
-// Prices in US dollars, from docs.x.com/x-api/getting-started/pricing.
+// Prices in US dollars, from docs.x.com/x-api/getting-started/pricing. X lists
+// no price for deleting a post or hiding a reply, so those are the closest.
 const (
 	pricePost     = 0.015
 	priceLinkPost = 0.200
 	priceAltText  = 0.005
+	priceMessage  = 0.015
+	priceAct      = 0.015 // repost
+	priceUndo     = 0.010 // take a repost back, delete
+	priceManage   = 0.005 // bookmark, hide
+
+	priceReadOwn     = 0.001 // the account's own posts and mentions, when it owns the app
+	priceReadPost    = 0.005
+	priceReadUser    = 0.010
+	priceReadMessage = 0.010
 )
+
+// read counts things X returned. It charges once per day for each of them.
+func read(a *social.Account, what, id string, usd float64) {
+	a.Charge("read "+time.Now().UTC().Format(time.DateOnly)+" "+what+" "+id, usd)
+}
+
+// did counts one request that changed something.
+func did(a *social.Account, what string, usd float64) {
+	a.Charge(what+" "+strconv.FormatInt(time.Now().UnixNano(), 36), usd)
+}
+
+// readOwn is the price of the account's own posts and mentions.
+func readOwn(a *social.Account) float64 {
+	if owner := strings.TrimPrefix(strings.TrimSpace(a.App["owner"]), "@"); owner != "" && strings.EqualFold(owner, a.Username) {
+		return priceReadOwn
+	}
+	return priceReadPost
+}
+
+func priceOf(text string) float64 {
+	if len(links(text)) > 0 {
+		return priceLinkPost
+	}
+	return pricePost
+}
 
 // Cost prices the main post, its thread and its replies. X bills each one.
 func (provider) Cost(a *social.Account, p *social.Post) (float64, string) {

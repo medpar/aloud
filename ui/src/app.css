@@ -1,6 +1,3 @@
-/* Yellow is a marker pen: it is only used for what matters now. The place you
-   are in, the main action, what is new, what is chosen. */
-
 @font-face {
   font-family: Archivo;
   src: url(fonts/archivo.woff2) format('woff2');
@@ -18,7 +15,7 @@
 
 :root {
   color-scheme: light dark;
-/* A quiet casing, graphite keys, and one signal lamp: orange only marks
+  /* A quiet casing, graphite keys, and one signal lamp: orange only marks
      what waits for someone, today, and the best hours. */
   --paper: light-dark(#fafaf8, #1f1e1c);
   --stone: light-dark(#ecebe6, #171614);

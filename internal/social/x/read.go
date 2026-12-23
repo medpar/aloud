@@ -97,7 +97,11 @@ func (provider) Comments(ctx context.Context, a *social.Account, q social.Commen
 		if err := call(ctx, a, social.Request{URL: "/users/" + a.ExternalID + "/mentions", Query: v}, &p); err != nil {
 			return nil, err
 		}
+		for _, u := range p.Includes.Users {
+			read(a, "user", u.ID, priceReadUser)
+		}
 		for _, t := range p.Data {
+			read(a, "post", t.ID, readOwn(a))
 			if t.AuthorID != a.ExternalID {
 				out = append(out, comment(t, p.Includes.Users, q.PostIDs))
 			}
@@ -138,6 +142,7 @@ func (provider) Reply(ctx context.Context, a *social.Account, c social.Comment, 
 	if err != nil {
 		return nil, err
 	}
+	did(a, "reply", priceOf(text))
 	return &social.Comment{ID: id, PostID: c.PostID, ParentID: c.ID, Text: text, At: time.Now().UTC(), Mine: true, URL: postURL(a.Username, id),
 		Author: social.Person{ID: a.ExternalID, Name: a.Name, Username: a.Username, Avatar: a.Avatar, URL: a.URL}}, nil
 }
@@ -146,7 +151,11 @@ func (provider) HideComment(ctx context.Context, a *social.Account, c social.Com
 	if viaBuffer(a) {
 		return needsAPI("Hiding a reply")
 	}
-	return call(ctx, a, social.Request{Method: "PUT", URL: "/tweets/" + c.ID + "/hidden", JSON: map[string]bool{"hidden": hidden}}, nil)
+	err := call(ctx, a, social.Request{Method: "PUT", URL: "/tweets/" + c.ID + "/hidden", JSON: map[string]bool{"hidden": hidden}}, nil)
+	if err == nil {
+		did(a, "hide", priceManage)
+	}
+	return err
 }
 
 func (x provider) DeleteComment(ctx context.Context, a *social.Account, c social.Comment) error {
@@ -200,14 +209,15 @@ func readMetrics(ctx context.Context, a *social.Account, ids []string, fields st
 	if err != nil {
 		return err
 	}
-	add := func(p page) {
+	add := func(p page, usd float64) {
 		for _, t := range p.Data {
+			read(a, "post", t.ID, usd)
 			if slices.Contains(ids, t.ID) {
 				out[t.ID] = t.metrics()
 			}
 		}
 	}
-	add(p)
+	add(p, readOwn(a))
 	var missing []string
 	for _, id := range ids {
 		if out[id] == nil {
@@ -219,7 +229,7 @@ func readMetrics(ctx context.Context, a *social.Account, ids []string, fields st
 		if err := call(ctx, a, social.Request{URL: "/tweets", Query: url.Values{"ids": {strings.Join(batch, ",")}, "post.fields": {fields}}}, &p); err != nil {
 			return err
 		}
-		add(p)
+		add(p, priceReadPost)
 	}
 	return nil
 }
@@ -244,6 +254,7 @@ func (provider) AccountMetrics(ctx context.Context, a *social.Account) (social.M
 	if err != nil {
 		return nil, err
 	}
+	read(a, "user", a.ExternalID, priceReadUser)
 	m := social.Metrics{}
 	for from, to := range map[string]string{"followers_count": social.Followers, "following_count": social.Following, "post_count": social.Posts, "tweet_count": social.Posts} {
 		if n, ok := u.PublicMetrics[from]; ok {
@@ -271,6 +282,7 @@ func (provider) RecentPosts(ctx context.Context, a *social.Account, since time.T
 			return nil, err
 		}
 		for _, t := range p.Data {
+			read(a, "post", t.ID, readOwn(a))
 			e := social.ExternalPost{ID: t.ID, URL: postURL(a.Username, t.ID), Text: t.text(), At: t.CreatedAt, Stats: t.metrics()}
 			for _, m := range p.Includes.Media {
 				if e.Image == "" && slices.Contains(t.Attachments.MediaKeys, m.Key) {

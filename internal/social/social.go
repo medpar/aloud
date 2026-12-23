@@ -105,6 +105,16 @@ type Account struct {
 	Token      Token
 	Meta       map[string]string // adapter-private, not secret (page id, server URL, "via")
 	App        map[string]string // developer app settings, by Field.Key of Info.App
+	Bill       func(what string, usd float64)
+}
+
+// Charge records what a call outside of Publish cost, on networks that charge.
+// The same thing is only counted once, so name reads after what was read and
+// the day, if the network does not charge twice for it on one day.
+func (a *Account) Charge(what string, usd float64) {
+	if a.Bill != nil {
+		a.Bill(what, usd)
+	}
 }
 
 // Token holds an account's secrets. Everything here is encrypted at rest.

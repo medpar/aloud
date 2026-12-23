@@ -158,8 +158,10 @@ func (d *DB) Backup(ctx context.Context, path string) error {
 	if _, err := os.Stat(path); err == nil {
 		return fmt.Errorf("%s already exists", path)
 	}
-	_, err := d.W.ExecContext(ctx, "VACUUM INTO ?", path)
-	return err
+	if _, err := d.W.ExecContext(ctx, "VACUUM INTO ?", path); err != nil {
+		return err
+	}
+	return os.Chmod(path, 0o600)
 }
 
 // Derive returns a secret for one purpose. It is always the same for the same

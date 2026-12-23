@@ -16,6 +16,10 @@ ui/node_modules: ui/bun.lock
 types:
 	go run ./cmd/vocero openapi | $(BUN) ui/types.ts
 
+# docs/networks.md, from what the adapters say about themselves.
+docs:
+	go run ./internal/docs > docs/networks.md
+
 # Sample data and simulated networks on http://localhost:4180.
 demo: build
 	./vocero demo
@@ -34,4 +38,4 @@ check: ui/node_modules
 image:
 	docker build --build-arg VERSION=$(VERSION) -t ghcr.io/medpar/vocero .
 
-.PHONY: build ui types demo dev check image
+.PHONY: build ui types docs demo dev check image
