@@ -1,0 +1,12 @@
+/vocero
+/data/
+/dist/
+/ui/node_modules/
+/internal/web/dist/*
+!/internal/web/dist/.keep
+*.db
+*.db-shm
+*.db-wal
+secret.key
+.env
+.DS_Store
