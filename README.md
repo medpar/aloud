@@ -21,7 +21,7 @@ Claude Code and Codex write the posts. Vocero schedules them, publishes them<br>
 
 ## Why Vocero
 
-- **You ask, it gets posted.** Say "fill the rest of the week with posts for the shop" to the agent you already use. It writes them, and Vocero takes it from there.
+- **You ask, it gets posted.** Say "fill the rest of the week with posts for the launch" to the agent you already use. It writes them, and Vocero takes it from there.
 - **Agents get it right the first time.** Every post is checked against the rules of each network before it is saved. When something is wrong, the answer says how to fix it.
 - **You stay in charge.** See everything on a calendar, change a word, or switch on approval so nothing leaves without your yes.
 - **Everyone who answers, in one inbox.** Comments, messages and reviews arrive together. You reply, or your agent does.
@@ -64,9 +64,9 @@ For Codex, Cursor and the Claude app, the **Agents** page has the exact lines.
 
 **3. Ask for something.**
 
-> Write three posts about our winter check and queue them for next week.
+> Write three posts about our Android launch and queue them for next week.
 
-**Just looking?** The demo opens a bike shop with sample posts and simulated networks. Nothing leaves your computer.
+**Just looking?** The demo opens a calendar app company with sample posts and simulated networks. Nothing leaves your computer.
 
 ```bash
 docker compose run --rm --service-ports vocero demo
@@ -128,16 +128,16 @@ Vocero offers the same operations everywhere, so use what suits you:
 | --- | --- |
 | **MCP** | `http://localhost:4180/mcp`. Sign in with the browser or send a key |
 | **REST** | `http://localhost:4180/v1`, described in `/openapi.json` and `/llms.txt` |
-| **Command line** | `vocero post "Night ride on Friday." --to bluesky,threads --at "friday 18:00"` |
+| **Command line** | `vocero post "Huso for Android is out." --to bluesky,threads --at "friday 18:00"` |
 | **Skill** | `/skill.md` teaches Claude Code and Codex to write for each network |
 
 ```bash
 curl http://localhost:4180/v1/posts -H "Authorization: Bearer $VOCERO_KEY" -d '{
-  "text": "Night ride on Friday. Lights on, soup after.",
+  "text": "Huso for Android is out today. Same calendar, smaller pocket.",
   "to": ["instagram", "bluesky"],
   "at": "friday 18:00",
-  "media": ["https://example.com/ride.jpg"],
-  "custom": {"bluesky": {"text": "Night ride on Friday. Bring lights. We bring soup."}}
+  "media": ["https://example.com/android.jpg"],
+  "custom": {"bluesky": {"text": "Huso for Android is out. Your calendar now fits in a smaller pocket."}}
 }'
 ```
 

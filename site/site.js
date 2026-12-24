@@ -51,7 +51,8 @@ function draw(now) {
   pen.clearRect(0, 0, w, h)
   const step = 16
   const rows = Math.floor(h / step)
-  const columns = Math.ceil(w / step)
+  const columns = Math.floor(w / step)
+  const left = w - columns * step // the last column ends where the text does
   const age = (now - since) / 1500 // 0 to 1 while the voice passes
   const lamp = [columns - 5, Math.floor(rows / 2)]
   for (let x = 0; x < columns; x++) {
@@ -61,8 +62,8 @@ function draw(now) {
       const off = Math.abs(y - (rows - 1) / 2) / rows // quieter towards the edges
       const swell = loud * (1 - off * 1.5) * (2.6 + 1.2 * Math.sin(x * 1.7 + y))
       pen.beginPath()
-      pen.arc(x * step + 8, y * step + 8, Math.min(1.3 + along * 5 + swell, 7.4), 0, 7)
-      pen.fillStyle = x === lamp[0] && y === lamp[1] ? '#e8680c' : '#1d1c1a'
+      pen.arc(left + x * step + 8, y * step + 8, Math.min(1.3 + along * 5 + swell, 7.4), 0, 7)
+      pen.fillStyle = x === lamp[0] && y === lamp[1] ? '#e8680c' : '#191918'
       pen.fill()
     }
   }

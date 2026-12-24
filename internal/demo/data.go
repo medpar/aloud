@@ -22,7 +22,7 @@ import (
 
 // How to sign in to the demo.
 const (
-	Email    = "ana@lumenbikes.example"
+	Email    = "ana@huso.example"
 	Password = "demo-vocero"
 )
 
@@ -31,33 +31,34 @@ var handles = []struct {
 	followers            float64
 	reach                float64
 }{
-	{"x", "lumenbikes", "Lumen Bikes", 8420, 5200},
-	{"instagram", "lumen.bikes", "Lumen Bikes", 21350, 9800},
-	{"facebook", "lumenbikes", "Lumen Bikes", 6210, 1900},
-	{"threads", "lumen.bikes", "Lumen Bikes", 3980, 2700},
-	{"linkedin", "lumen-bikes", "Lumen Bikes", 2740, 3100},
-	{"tiktok", "lumenbikes", "Lumen Bikes", 12600, 14200},
-	{"youtube", "LumenBikes", "Lumen Bikes", 4150, 6100},
-	{"bluesky", "lumenbikes.com", "Lumen Bikes", 1890, 1300},
+	{"x", "husoapp", "Huso", 8420, 5200},
+	{"instagram", "huso.app", "Huso", 21350, 9800},
+	{"facebook", "husoapp", "Huso", 6210, 1900},
+	{"threads", "huso.app", "Huso", 3980, 2700},
+	{"linkedin", "huso-app", "Huso", 2740, 3100},
+	{"tiktok", "husoapp", "Huso", 12600, 14200},
+	{"youtube", "HusoApp", "Huso", 4150, 6100},
+	{"bluesky", "huso.example", "Huso", 1890, 1300},
 }
 
+// Huso is a made-up calendar app for teams in different time zones.
 var history = []struct {
 	text string
 	pic  int
 	to   []int
 }{
-	{"Winter tyre swap days are back. Ride in, coffee while you wait, ride out with grip.", 1, []int{0, 1, 2, 3, 7}},
-	{"Our new city frame weighs 9.8 kg with lights, rack and mudguards. Nothing left at home.", 2, []int{0, 1, 4}},
-	{"How we build a wheel in eleven minutes, start to finish.", 3, []int{1, 5, 6}},
-	{"We are hiring a mechanic who likes explaining things to people. Four days a week, tools included.", 0, []int{4, 2}},
-	{"Three things that wear your chain out faster than kilometres do: rain, short gears and skipping the wipe.", 0, []int{0, 3, 7}},
-	{"Saturday ride: 32 km along the river, coffee stop at the lock. All speeds, nobody dropped.", 4, []int{1, 2, 3}},
-	{"The repair café fixed 41 bikes last month. Thank you to everyone who held a wheel.", 5, []int{0, 1, 2, 7}},
-	{"A quiet hub is a happy hub. Here is how to hear the difference.", 3, []int{5, 6}},
-	{"We measured it: 23 minutes by bike, 31 by car, 38 by metro. Same start, same café.", 6, []int{0, 3, 4, 7}},
-	{"New colour, same frame. Moss green ships next week.", 2, []int{0, 1, 3}},
-	{"What we learned running the shop on repairs first and sales second for five years.", 0, []int{4}},
-	{"Lights on from four o'clock now. Both of them, please.", 1, []int{0, 7}},
+	{"Your whole team on one line. Drag it, and see who is asleep before you send the invite.", 1, []int{0, 1, 2, 3, 7}},
+	{"Focus time now moves by itself when a meeting lands on it. You keep the two hours, whatever happens.", 2, []int{0, 1, 4}},
+	{"Plan a call between Lisbon, Lagos and Seoul in eleven seconds, start to finish.", 3, []int{1, 5, 6}},
+	{"We are hiring a designer who likes explaining things to people. Four days a week, from anywhere.", 0, []int{4, 2}},
+	{"Three things that make a meeting longer than it should be: no agenda, no end time and one person too many.", 0, []int{0, 3, 7}},
+	{"Huso 2.4 is out: a shared week view, faster search, and public holidays for 60 countries.", 4, []int{1, 2, 3}},
+	{"You gave back 41,000 hours of meetings last month. Thank you to everyone who pressed Decline.", 5, []int{0, 1, 2, 7}},
+	{"Clocks change on different days in different countries. Here is what that does to your Monday call.", 3, []int{5, 6}},
+	{"We measured it: 23 emails to agree on a time, or one link. Same people, same week.", 6, []int{0, 3, 4, 7}},
+	{"One week, everyone in it. The shared week view ships on Tuesday.", 2, []int{0, 1, 3}},
+	{"What we learned running a company with no meetings on Wednesdays for five years.", 0, []int{4}},
+	{"Dark mode follows the sun now. Wherever you are.", 1, []int{0, 7}},
 }
 
 // Fill writes a workspace with two months of history.
@@ -70,7 +71,7 @@ func Fill(ctx context.Context, a *app.App) error {
 		return err
 	}
 	main := profiles[0].ID
-	name := "Lumen Bikes"
+	name := "Huso"
 	if _, err := a.SaveProfile(ctx, app.ProfileInput{ID: main, Name: &name}); err != nil {
 		return err
 	}
@@ -79,7 +80,7 @@ func Fill(ctx context.Context, a *app.App) error {
 	}
 	pics := make([]string, 7)
 	for i := 1; i < len(pics); i++ {
-		m, err := a.AddMedia(ctx, fmt.Sprintf("%s.jpg", []string{"", "tyre-swap", "city-frame", "wheel-build", "river-ride", "repair-cafe", "commute"}[i]), bytes.NewReader(poster(i)))
+		m, err := a.AddMedia(ctx, fmt.Sprintf("%s.jpg", []string{"", "team-line", "week-view", "clock", "globe", "hours-saved", "one-link"}[i]), bytes.NewReader(poster(i)))
 		if err != nil {
 			return err
 		}
@@ -241,22 +242,22 @@ func future(ctx context.Context, a *app.App, profile string, accounts, pics []st
 	custom := func(platform, text string) *map[string]app.Custom {
 		return &map[string]app.Custom{platform: {Text: &text}}
 	}
-	thread := []app.ThreadPart{{Text: "First, the chain. Wipe it, look for stiff links, and measure it. Over 0.5% it starts eating the cassette."},
-		{Text: "Then the pads. If you cannot see the wear line, that is your answer."}, {Text: "Last, squeeze the tyres when they are cold. Most people ride one bar too low all winter."}}
+	thread := []app.ThreadPart{{Text: "First, delete the meetings nobody would miss. If you have to ask what it is for, that is one."},
+		{Text: "Then make the rest shorter. Twenty-five minutes instead of thirty, and people arrive on time."}, {Text: "Last, block two hours for yourself before anyone else does. Same time every day works best."}}
 	for _, p := range []struct {
 		who *app.Actor
 		in  app.PostInput
 	}{
-		{claude, app.PostInput{Text: str("Moss green is here. Ten frames, numbered, built in the shop window all week."), To: to(0, 1, 2, 3, 7), At: str("tomorrow 09:00"), Media: pic(2),
-			Custom: custom("x", "Moss green is here. Ten frames, numbered, built in the window all week.")}},
-		{claude, app.PostInput{Text: str("A five minute winter check anyone can do."), To: to(0, 3), At: str("tomorrow 17:30"), Thread: &thread}},
-		{claude, app.PostInput{Text: str("Sunday ride: flat, slow, 24 km. Meet at the shop at ten. Bring a friend who has not been on a bike in years."), To: to(1, 2, 3), At: soon(3, "10:00"), Media: pic(4)}},
-		{person, app.PostInput{Text: str("We close at two today for the team ride. The pump outside stays on."), To: to(0, 2, 3, 7), At: soon(1, "12:15")}},
-		{codex, app.PostInput{Text: str("41 bikes fixed, 3 beyond saving, 0 thrown away. The repair café in numbers."), To: to(0, 1, 7), At: soon(2, "11:00"), Media: pic(5)}},
-		{codex, app.PostInput{Text: str("Every commute this year, on one map. 11,204 km from the seven of us."), To: to(0, 3), At: soon(5, "18:00"), Media: pic(6)}},
-		{claude, app.PostInput{Text: str("Gift cards that pay for a full service. Printed on old race numbers."), To: to(1, 2), At: soon(4, "13:30"), Media: pic(1)}},
-		{claude, app.PostInput{Text: str("Ideas for January: a night ride, a wheel building evening, a swap table for kids' bikes. Which one first?"), To: to(3, 7)}},
-		{person, app.PostInput{Text: str("Notes for the spring launch. Ask Mia for the photos from the bridge."), To: to(2)}},
+		{claude, app.PostInput{Text: str("The shared week view is here. Everyone on one page, each in their own time."), To: to(0, 1, 2, 3, 7), At: str("tomorrow 09:00"), Media: pic(2),
+			Custom: custom("x", "The shared week view is here. Everyone on one page, each in their own hours.")}},
+		{claude, app.PostInput{Text: str("Clean up your calendar for January in five minutes."), To: to(0, 3), At: str("tomorrow 17:30"), Thread: &thread}},
+		{claude, app.PostInput{Text: str("Huso for Android opens to everyone on Tuesday. Thank you to the 2,400 people who tested it."), To: to(1, 2, 3), At: soon(3, "10:00"), Media: pic(4)}},
+		{person, app.PostInput{Text: str("Support closes at two today for the holidays. Status updates stay on."), To: to(0, 2, 3, 7), At: soon(1, "12:15")}},
+		{codex, app.PostInput{Text: str("41 updates, 312 bugs fixed, 0 meetings on Wednesdays. Our year in numbers."), To: to(0, 1, 7), At: soon(2, "11:00"), Media: pic(5)}},
+		{codex, app.PostInput{Text: str("One link instead of 23 emails. How a studio in four countries books its calls."), To: to(0, 3), At: soon(5, "18:00"), Media: pic(6)}},
+		{claude, app.PostInput{Text: str("Give your team its Fridays back. The yearly plan is 30% off until Sunday."), To: to(1, 2), At: soon(4, "13:30"), Media: pic(1)}},
+		{claude, app.PostInput{Text: str("Ideas for January: room booking, a widget for the lock screen, a quieter Monday summary. Which one first?"), To: to(3, 7)}},
+		{person, app.PostInput{Text: str("Notes for the spring launch. Ask Mia for the video of the new onboarding."), To: to(2)}},
 	} {
 		if _, err := a.CreatePost(app.As(ctx, p.who), p.in); err != nil {
 			return fmt.Errorf("sample post %q: %w", *p.in.Text, err)
@@ -264,14 +265,14 @@ func future(ctx context.Context, a *app.App, profile string, accounts, pics []st
 	}
 	ctx = app.As(ctx, person)
 	words := app.Trigger{Type: "comment", Platforms: []string{"instagram"}, Keywords: []string{"guide"}}
-	steps := []app.Step{{Type: "private_reply", Text: "Here is the winter check guide, {name}: https://example.com/winter-check"}, {Type: "reply", Text: "Sent it to your messages."}}
-	guide, err := a.SaveAutomation(ctx, app.AutomationInput{Name: str("Send the winter guide"), Trigger: &words, Steps: &steps})
+	steps := []app.Step{{Type: "private_reply", Text: "Here is the setup guide, {name}: https://example.com/setup-guide"}, {Type: "reply", Text: "Sent it to your messages."}}
+	guide, err := a.SaveAutomation(ctx, app.AutomationInput{Name: str("Send the setup guide"), Trigger: &words, Steps: &steps})
 	if err != nil {
 		return err
 	}
 	for i, p := range people[:4] {
 		at := a.Now().Add(-time.Duration(7+i*29) * time.Hour)
-		done := []app.RunLog{{Step: 0, Type: "private_reply", Did: "Sent a private message: Here is the winter check guide", OK: true, At: at}, {Step: 1, Type: "reply", Did: "Answered: Sent it to your messages.", OK: true, At: at}}
+		done := []app.RunLog{{Step: 0, Type: "private_reply", Did: "Sent a private message: Here is the setup guide", OK: true, At: at}, {Step: 1, Type: "reply", Did: "Answered: Sent it to your messages.", OK: true, At: at}}
 		if _, err := a.DB.W.ExecContext(ctx, "INSERT INTO runs VALUES (?, ?, ?, 'done', 2, ?, ?, ?, ?)", store.ID("run"), guide.ID, p.ID, store.MS(at),
 			store.JSON(map[string]string{"name": p.Name, "text": "Guide please"}), store.JSON(done), store.MS(at)); err != nil {
 			return err
@@ -312,22 +313,22 @@ func talks(now time.Time) {
 	world.Lock()
 	defer world.Unlock()
 	world.threads = map[string][]talk{}
-	chat("instagram", "lumen.bikes", 0, 190, "Hi! Do you have the green frame in a 52?", 174, ">Hi Noor. We have one 52 left from the first ten. Want us to hold it until Saturday?", 9, "Yes please! I can come by around noon.")
-	note("instagram", "lumen.bikes", "c1", "d01", "Is the coffee good though?", 2, 26)
-	note("x", "lumenbikes", "c2", "d40", "Wipe the chain after every wet ride? My arms are tired just reading this.", 1, 41)
-	chat("facebook", "lumenbikes", 3, 320, "Hello, my daughter's wheel makes a clicking sound. Can I bring it in without an appointment?", 300, ">Of course. Mornings are quieter, and it usually takes ten minutes.", 61, "Perfect, see you tomorrow.")
-	note("threads", "lumen.bikes", "c3", "d83", "The metro one hurts because it is true.", 4, 118)
-	note("youtube", "LumenBikes", "c4", "d26", "What spoke tension do you aim for on the drive side?", 5, 240)
-	note("bluesky", "lumenbikes.com", "c5", "d07", "I got the blue ones last year and they are still going strong.", 0, 400)
-	note("instagram", "lumen.bikes", "c6", "d61", "You fixed my grandfather's bike there. He rides it every day now.", 3, 900)
+	chat("instagram", "huso.app", 0, 190, "Hi! Can I move my team of 40 over without losing our old events?", 174, ">Hi Noor. Yes, the import brings everything over in a few minutes. Want us to do it with you on Monday?", 9, "Yes please! Monday around noon works for us.")
+	note("instagram", "huso.app", "c1", "d01", "Does the week view work on a phone too?", 2, 26)
+	note("x", "husoapp", "c2", "d40", "One person too many? My whole Thursday is one person too many.", 1, 41)
+	chat("facebook", "husoapp", 3, 320, "Hello, can we pay yearly by invoice? Our finance team does not do cards.", 300, ">Of course. Send us your company details and you will have it today.", 61, "Perfect, sending them now.")
+	note("threads", "huso.app", "c3", "d83", "The one about 23 emails hurts because it is true.", 4, 118)
+	note("youtube", "HusoApp", "c4", "d26", "Which countries change their clocks first in spring?", 5, 240)
+	note("bluesky", "huso.example", "c5", "d07", "I turned this on last week and forgot what a bright screen looks like.", 0, 400)
+	note("instagram", "huso.app", "c6", "d61", "My sister in Seoul and I finally call each other every week because of this.", 3, 900)
 }
 
 // poster draws a simple picture, so the demo needs no photos.
 func poster(kind int) []byte {
 	const n = 1080
-	white, black := rgb(0xec, 0xeb, 0xe6), rgb(0x2b, 0x2a, 0x27)
-	slate, sand, moss, brick := rgb(0x3f, 0x50, 0x5c), rgb(0xd3, 0xcd, 0xc0), rgb(0x3f, 0x6b, 0x52), rgb(0xa9, 0x45, 0x2f)
-	pal := [][3]color.RGBA{{}, {slate, white, sand}, {sand, black, moss}, {white, black, brick}, {rgb(0xb7, 0xc3, 0xc6), slate, brick}, {brick, white, black}, {black, rgb(0x6d, 0x77, 0x79), sand}}[kind]
+	white, black := rgb(0xf6, 0xf6, 0xf4), rgb(0x19, 0x1a, 0x1f)
+	blue, lilac, mint, coral := rgb(0x2f, 0x4d, 0xe0), rgb(0xcd, 0xc8, 0xf6), rgb(0xbd, 0xe5, 0xd3), rgb(0xf2, 0x6b, 0x4f)
+	pal := [][3]color.RGBA{{}, {blue, white, mint}, {lilac, white, blue}, {mint, black, coral}, {black, lilac, coral}, {coral, white, black}, {white, black, blue}}[kind]
 	img := image.NewRGBA(image.Rect(0, 0, n, n))
 	draw.Draw(img, img.Bounds(), image.NewUniform(pal[0]), image.Point{}, draw.Src)
 	fill := func(c color.RGBA, shape func(v *vector.Rasterizer)) {
@@ -349,54 +350,66 @@ func poster(kind int) []byte {
 			v.ClosePath()
 		})
 	}
-	wheel := func(x, y, r float64) {
-		ring(pal[1], x, y, r, r*0.09)
-		for i := range 18 {
-			a := float64(i) * math.Pi / 9
-			line(pal[1], x, y, x+math.Cos(a)*r*0.93, y+math.Sin(a)*r*0.93, 4)
-		}
-		fill(pal[2], func(v *vector.Rasterizer) { circle(v, x, y, r*0.12, false) })
+	dot := func(c color.RGBA, x, y, r float64) { fill(c, func(v *vector.Rasterizer) { circle(v, x, y, r, false) }) }
+	pill := func(c color.RGBA, x1, x2, y, w float64) {
+		line(c, x1, y, x2, y, w)
+		dot(c, x1, y, w/2)
+		dot(c, x2, y, w/2)
 	}
 	switch kind {
-	case 1: // a tyre leaving the frame
-		wheel(760, 700, 520)
-		ring(pal[2], 760, 700, 590, 34)
-	case 2: // a whole bike
-		wheel(290, 690, 200)
-		wheel(790, 690, 200)
-		for _, l := range [][4]float64{{290, 690, 430, 420}, {430, 420, 700, 420}, {700, 420, 520, 690}, {520, 690, 290, 690}, {520, 690, 410, 370}, {700, 420, 790, 690}, {700, 420, 680, 340}} {
-			line(pal[2], l[0], l[1], l[2], l[3], 24)
+	case 1: // everyone's day, and the hour they share
+		for i, x := range []float64{150, 330, 230, 480, 400} {
+			pill(pal[1], x, x+450, 220+float64(i)*160, 84)
 		}
-		line(pal[1], 350, 366, 470, 366, 26)
-		line(pal[1], 640, 336, 740, 326, 20)
-	case 3: // a wheel, close
-		wheel(540, 540, 430)
-		ring(pal[2], 540, 540, 470, 12)
-	case 4: // sun and river
-		fill(pal[2], func(v *vector.Rasterizer) { circle(v, 700, 380, 190, false) })
+		line(pal[2], 540, 90, 540, 990, 20)
+		dot(pal[2], 540, 90, 34)
+	case 2: // a week
+		for d := range 5 {
+			x := 172 + float64(d)*184
+			line(pal[1], x, 130, x, 950, 152)
+		}
+		for _, e := range [][3]float64{{0, 230, 390}, {1, 420, 700}, {2, 200, 320}, {2, 560, 860}, {3, 340, 560}, {4, 640, 800}} {
+			x := 172 + e[0]*184
+			line(pal[2], x, e[1], x, e[2], 112)
+		}
+	case 3: // a clock
+		ring(pal[1], 540, 540, 420, 30)
+		for i := range 12 {
+			a := float64(i) * math.Pi / 6
+			dot(pal[1], 540+math.Cos(a)*330, 540+math.Sin(a)*330, 14)
+		}
+		line(pal[1], 540, 540, 540, 290, 34)
+		line(pal[2], 540, 540, 730, 650, 34)
+		dot(pal[2], 540, 540, 40)
+	case 4: // the world, with someone awake
+		ring(pal[1], 540, 540, 400, 12)
 		for i := range 7 {
-			y := 640 + float64(i)*62
-			line(pal[1], 0, y, 1080-float64(i*i)*9, y, 16)
+			y := 240 + float64(i)*100
+			half := math.Sqrt(400*400 - (y-540)*(y-540))
+			line(pal[1], 540-half, y, 540+half, y, 6)
 		}
-	case 5: // a cog
-		for i := range 16 {
-			a := float64(i) * math.Pi / 8
-			line(pal[1], 540, 540, 540+math.Cos(a)*420, 540+math.Sin(a)*420, 92)
+		line(pal[1], 540, 140, 540, 940, 6)
+		ring(pal[1], 540, 540, 220, 6)
+		dot(pal[2], 700, 390, 74)
+		dot(pal[2], 380, 690, 40)
+	case 5: // hours given back
+		for i, h := range []float64{190, 300, 260, 430, 560, 740} {
+			x := 165 + float64(i)*150
+			c := pal[1]
+			if i == 5 {
+				c = pal[2]
+			}
+			line(c, x, 920-h, x, 920, 104)
 		}
-		fill(pal[1], func(v *vector.Rasterizer) { circle(v, 540, 540, 350, false) })
-		fill(pal[0], func(v *vector.Rasterizer) { circle(v, 540, 540, 210, false) })
-		fill(pal[2], func(v *vector.Rasterizer) { circle(v, 540, 540, 90, false) })
-	case 6: // streets
-		for i := range 8 {
-			p := float64(i)*150 - 20
-			line(pal[1], p, 0, p+160, 1080, 7)
-			line(pal[1], 0, p, 1080, p-90, 7)
+	case 6: // many messages, one link
+		for i := range 7 {
+			y := 150 + float64(i)*130
+			line(pal[1], 150, y, 640, 540, 8)
+			dot(pal[1], 150, y, 32)
 		}
-		for _, l := range [][4]float64{{120, 960, 330, 610}, {330, 610, 640, 660}, {640, 660, 760, 300}, {760, 300, 960, 150}} {
-			line(pal[2], l[0], l[1], l[2], l[3], 30)
-			fill(pal[2], func(v *vector.Rasterizer) { circle(v, l[2], l[3], 15, false) })
-		}
-		fill(pal[2], func(v *vector.Rasterizer) { circle(v, 120, 960, 44, false); circle(v, 960, 150, 44, false) })
+		line(pal[2], 640, 540, 900, 540, 34)
+		dot(pal[2], 640, 540, 62)
+		dot(pal[2], 900, 540, 104)
 	}
 	var b bytes.Buffer
 	_ = jpeg.Encode(&b, img, &jpeg.Options{Quality: 88})

@@ -21,7 +21,7 @@ make docs      # after changing an adapter's setup or notes: regenerates docs/ne
 make build     # ./vocero, with everything inside
 ```
 
-You need Go 1.27 and Bun. The demo signs in with `ana@lumenbikes.example` and `demo-vocero`. To test one package, run `go test ./internal/social/bluesky`. For anything about timing or shared state add `-race`.
+You need Go 1.27 and Bun. The demo signs in with `ana@huso.example` and `demo-vocero`. To test one package, run `go test ./internal/social/bluesky`. For anything about timing or shared state add `-race`.
 
 `internal/web/dist` is generated. After changing `ui/`, run `make ui` before `go build`, or the program keeps the old app.
 

@@ -94,7 +94,7 @@ func (n network) AuthURL(_ context.Context, r social.AuthRequest) (string, error
 // Exchange implements social.OAuth.
 func (n network) Exchange(context.Context, social.AuthRequest, url.Values) ([]social.Account, error) {
 	if n.info.ID == "facebook" {
-		return []social.Account{account("lumenbikes.shop"), account("lumenbikes.club")}, nil
+		return []social.Account{account("huso.app"), account("huso.community")}, nil
 	}
 	return []social.Account{account("new.account")}, nil
 }
@@ -107,16 +107,16 @@ func (network) Edit(context.Context, *social.Account, string, string) error { re
 
 // Choices implements social.Chooser.
 func (network) Choices(context.Context, *social.Account, string, string) ([]social.Choice, error) {
-	return []social.Choice{{Value: "1", Label: "Workshop"}, {Value: "2", Label: "City rides"}, {Value: "3", Label: "New arrivals"}}, nil
+	return []social.Choice{{Value: "1", Label: "Product news"}, {Value: "2", Label: "Tips"}, {Value: "3", Label: "Customer stories"}}, nil
 }
 
 var people = []social.Person{
-	{ID: "p1", Name: "Noor Haddad", Username: "noor.rides"}, {ID: "p2", Name: "Jonas Weber", Username: "jonasweber"},
+	{ID: "p1", Name: "Noor Haddad", Username: "noorhaddad"}, {ID: "p2", Name: "Jonas Weber", Username: "jonasweber"},
 	{ID: "p3", Name: "Mia Lindqvist", Username: "mialindq"}, {ID: "p4", Name: "Tomás Ferreira", Username: "tomasfer"},
-	{ID: "p5", Name: "Priya Nair", Username: "priyacycles"}, {ID: "p6", Name: "Eli Carter", Username: "elic"},
+	{ID: "p5", Name: "Priya Nair", Username: "priyanair"}, {ID: "p6", Name: "Eli Carter", Username: "elic"},
 }
 
-var remarks = []string{"This made my morning.", "Is the shop open on Sunday?", "Finally. Been waiting for this one.", "How much is shipping to Lisbon?"}
+var remarks = []string{"This made my morning.", "Is this on the free plan too?", "Finally. Been waiting for this one.", "Does it work with Outlook?"}
 
 // Comments implements social.Commenter. New posts get a comment after a while.
 func (n network) Comments(_ context.Context, a *social.Account, _ social.CommentQuery) ([]social.Comment, error) {

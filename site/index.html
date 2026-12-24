@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vocero, the spokesperson for your agents</title>
 <meta name="description" content="Claude Code and Codex write the posts. Vocero schedules them, publishes them and brings back the answers, from one small server of your own.">
-<meta name="theme-color" content="#ecebe6">
+<meta name="theme-color" content="#f8f8f7">
 <meta property="og:title" content="Vocero, the spokesperson for your agents">
 <meta property="og:description" content="Claude Code and Codex write the posts. Vocero schedules them, publishes them and brings back the answers, from one small server of your own.">
 <meta property="og:image" content="https://medpar.github.io/vocero/img/social.png">
@@ -30,9 +30,9 @@
   </div>
   <div class="stage">
     <div class="asks" role="tablist" aria-label="What you ask your agent" aria-orientation="vertical">
-      <button type="button" role="tab" id="ask-posts" aria-controls="view-posts" aria-selected="true"><b>“Fill the rest of the week with posts for the shop.”</b><span><em>Six are ready, and one of them waits for your yes.</em></span></button>
-      <button type="button" role="tab" id="ask-inbox" aria-controls="view-inbox" aria-selected="false"><b>“Who is still waiting for an answer?”</b><span><em>Seven people. Noor wants to come by for the green frame around noon.</em></span></button>
-      <button type="button" role="tab" id="ask-stats" aria-controls="view-stats" aria-selected="false"><b>“What worked best this month?”</b><span><em>The new colour on Instagram. Thursdays at five are your best hour.</em></span></button>
+      <button type="button" role="tab" id="ask-posts" aria-controls="view-posts" aria-selected="true"><b>“Fill the rest of the week with posts for the launch.”</b><span><em>Five are ready, and one of them waits for your yes.</em></span></button>
+      <button type="button" role="tab" id="ask-inbox" aria-controls="view-inbox" aria-selected="false"><b>“Who is still waiting for an answer?”</b><span><em>Eight messages. Noor wants to move a team of 40 over on Monday.</em></span></button>
+      <button type="button" role="tab" id="ask-stats" aria-controls="view-stats" aria-selected="false"><b>“What worked best this month?”</b><span><em>The shared week view on Instagram. Fridays at five are your best hour.</em></span></button>
     </div>
     <div>
       <div class="view" role="tabpanel" id="view-posts" aria-labelledby="ask-posts"><picture><source media="(max-width: 640px)" srcset="img/posts-phone.webp"><img src="img/week.webp" width="1440" height="720" alt="A week of posts, each with its hour, text, picture and networks, and the hours that are still open."></picture></div>
@@ -108,7 +108,7 @@
   <p>Vocero speaks MCP, has a plain REST API and a command line, and installs a skill that teaches Claude Code and Codex how to use it. When something is wrong, the answer says how to fix it.</p>
   <div class="talk">
     <div><h3>The agent sends a post</h3><pre>{
-  "text": "Night ride on Friday. Lights on, soup after.",
+  "text": "Huso for Android is out on Friday.",
   "to": ["instagram"],
   "at": "friday 18:00"
 }</pre></div>
@@ -156,7 +156,7 @@
   <ol class="steps">
     <li><div><h3>Start the server</h3><p>On your computer or any small machine with Docker.</p></div><div><div class="cmd"><pre>git clone https://github.com/medpar/vocero</pre><button type="button">Copy</button></div><div class="cmd"><pre>cd vocero &amp;&amp; docker compose up -d --build</pre><button type="button">Copy</button></div><p class="small soft">Then open http://localhost:4180, create your account and connect a network. Bluesky takes a minute.</p></div></li>
     <li><div><h3>Introduce your agent</h3><p>Your browser opens once so you can allow it.</p></div><div><div class="cmd"><pre>claude mcp add --scope user --transport http vocero http://localhost:4180/mcp</pre><button type="button">Copy</button></div><div class="cmd"><pre>claude mcp login vocero</pre><button type="button">Copy</button></div><p class="small soft">For Codex, Cursor and the Claude app, the Agents page has the exact lines.</p></div></li>
-    <li><div><h3>Ask for something</h3><p>In your own words, wherever you talk to it.</p></div><div><div class="cmd"><pre>Write three posts about our winter check and queue them for next week.</pre><button type="button">Copy</button></div></div></li>
+    <li><div><h3>Ask for something</h3><p>In your own words, wherever you talk to it.</p></div><div><div class="cmd"><pre>Write three posts about our Android launch and queue them for next week.</pre><button type="button">Copy</button></div></div></li>
   </ol>
 </section>
 
@@ -167,7 +167,7 @@
     <div><h3>Will my agent post without asking me?</h3><p>It schedules what you tell it to. If you want to see each post first, switch on approval for its key.</p></div>
     <div><h3>Where are my passwords and tokens?</h3><p>On your server, encrypted, and nowhere else. Vocero talks to the networks directly and sends nothing to us.</p></div>
     <div><h3>Does it need a public address?</h3><p>Instagram, Threads, Google Business and TikTok photos fetch files from your server, so they need one with HTTPS. The others work from a laptop.</p></div>
-    <div><h3>Can I look around first?</h3><p>Yes. <code>docker compose run --rm --service-ports vocero demo</code> opens a bike shop with sample posts and simulated networks. Nothing leaves your computer.</p></div>
+    <div><h3>Can I look around first?</h3><p>Yes. <code>docker compose run --rm --service-ports vocero demo</code> opens a calendar app company with sample posts and simulated networks. Nothing leaves your computer.</p></div>
     <div><h3>What about Reddit?</h3><p>Reddit approves every app by hand before it may use its API. Vocero does not support it for now.</p></div>
   </div>
 </section>
