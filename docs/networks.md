@@ -129,6 +129,7 @@ Variables: `VOCERO_THREADS_CLIENT_ID`, `VOCERO_THREADS_CLIENT_SECRET`, `VOCERO_T
 4. Copy the client ID and the primary client secret from the Auth tab into Vocero.
 5. For Pages, comments and statistics create a second app, request only the Community Management API on it and use that app in Vocero.
 6. LinkedIn reviews that request. It asks for a registered business with a verified email, a website and a privacy policy, and a Page admin must verify the app.
+7. If your app already has the Advertising API, it can connect Pages too. Choose it in Vocero as the product.
 
 The link: [www.linkedin.com/developers/apps](https://www.linkedin.com/developers/apps)
 
