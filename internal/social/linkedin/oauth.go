@@ -12,17 +12,25 @@ import (
 )
 
 const (
-	shareScopes     = "openid profile w_member_social"
-	communityScopes = "r_basicprofile w_member_social w_member_social_feed w_organization_social w_organization_social_feed" +
+	shareScopes = "openid profile w_member_social"
+	// The Advertising API opens Pages too, without statistics for profiles.
+	advertisingScopes = "r_basicprofile w_member_social w_organization_social r_organization_social rw_organization_admin"
+	communityScopes   = "r_basicprofile w_member_social w_member_social_feed w_organization_social w_organization_social_feed" +
 		" r_organization_social r_organization_social_feed rw_organization_admin r_member_postAnalytics r_member_profileAnalytics"
 )
 
-func community(app map[string]string) bool { return app["product"] == "community" }
+// pages says whether the app may manage Pages.
+func pages(app map[string]string) bool {
+	return app["product"] == "community" || app["product"] == "advertising"
+}
 
 func (provider) AuthURL(_ context.Context, r social.AuthRequest) (string, error) {
 	scope := shareScopes
-	if community(r.App) {
+	switch r.App["product"] {
+	case "community":
 		scope = communityScopes
+	case "advertising":
+		scope = advertisingScopes
 	}
 	// LinkedIn has no PKCE for apps that keep a client secret.
 	return "https://www.linkedin.com/oauth/v2/authorization?" + url.Values{
@@ -38,7 +46,7 @@ func (provider) Exchange(ctx context.Context, r social.AuthRequest, callback url
 		return nil, err
 	}
 	me := social.Account{Platform: "linkedin", Token: token, Meta: map[string]string{"kind": "person"}}
-	if !community(r.App) {
+	if !pages(r.App) {
 		var u struct{ Sub, Name, Picture string }
 		if _, err := social.Call(ctx, social.Request{URL: host + "/v2/userinfo", Bearer: token.Access}, &u, readError); err != nil {
 			return nil, err
@@ -56,8 +64,8 @@ func (provider) Exchange(ctx context.Context, r social.AuthRequest, callback url
 	if u.VanityName != "" {
 		me.URL = "https://www.linkedin.com/in/" + u.VanityName
 	}
-	pages, err := organizations(ctx, &me)
-	return append([]social.Account{me}, pages...), err
+	orgs, err := organizations(ctx, &me)
+	return append([]social.Account{me}, orgs...), err
 }
 
 type member struct {

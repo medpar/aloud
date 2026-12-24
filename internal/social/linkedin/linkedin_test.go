@@ -337,6 +337,11 @@ func TestConnectPages(t *testing.T) {
 	if link, _ := (provider{}).AuthURL(ctx, r); !strings.Contains(link, "w_organization_social_feed") || strings.Contains(link, "openid") {
 		t.Fatal(link)
 	}
+	// The Advertising API connects Pages too, and LinkedIn refuses scopes the app does not have.
+	r.App["product"] = "advertising"
+	link, _ := provider{}.AuthURL(ctx, r)
+	u, _ := url.Parse(link)
+	same(t, u.Query().Get("scope"), "r_basicprofile w_member_social w_organization_social r_organization_social rw_organization_admin")
 	f.JSON("POST www.linkedin.com/oauth/v2/accessToken", 200, `{"access_token":"new","expires_in":5184000,"refresh_token":"r1","refresh_token_expires_in":31536059,"scope":"r_basicprofile,rw_organization_admin"}`)
 	f.JSON("GET api.linkedin.com/v2/me", 200, `{"id":"yrZCpj2Z12","localizedFirstName":"Bob","localizedLastName":"Smith","vanityName":"bsmith",
 		"profilePicture":{"displayImage":"urn:li:digitalmediaAsset:C4","displayImage~":{"elements":[{"identifiers":[{"identifier":"https://media.test/100"}]},{"identifiers":[{"identifier":"https://media.test/800"}]}]}}}`)

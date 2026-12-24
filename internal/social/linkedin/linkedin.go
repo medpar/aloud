@@ -61,8 +61,9 @@ func (provider) Info() social.Info {
 			{Key: "client_secret", Label: "Primary client secret", Type: "secret", Required: true},
 			{Key: "product", Label: "Product of the app", Type: "select", Default: "share", Values: []social.Choice{
 				{Value: "share", Label: "Share on LinkedIn (your profile, no approval)"},
-				{Value: "community", Label: "Community Management API (Pages, comments and statistics)"}},
-				Help: "Choose the second one only after LinkedIn approved it for this app, because LinkedIn rejects the connection otherwise."},
+				{Value: "community", Label: "Community Management API (Pages, comments and statistics)"},
+				{Value: "advertising", Label: "Advertising API (Pages, their comments and statistics)"}},
+				Help: "Choose one with Pages only when LinkedIn already added it to this app, because LinkedIn rejects the connection otherwise."},
 		},
 		Limits: social.Limits{
 			Text: 3000, TextUnit: social.UTF16, FirstComment: 1250, Title: 399,
@@ -91,6 +92,7 @@ func (provider) Info() social.Info {
 			"Copy the client ID and the primary client secret from the Auth tab here.",
 			"For Pages, comments and statistics create a second app, request only the Community Management API on it and use that app here.",
 			"LinkedIn reviews that request. It asks for a registered business with a verified email, a website and a privacy policy, and a Page admin must verify the app.",
+			"If your app already has the Advertising API, it can connect Pages too. Choose it here as the product.",
 		},
 		SetupURL: "https://www.linkedin.com/developers/apps",
 		Every:    8 * time.Hour, Keep: 24 * time.Hour,
