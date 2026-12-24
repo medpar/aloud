@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/store"
 )
 
 // Inbox kinds.
@@ -31,7 +31,7 @@ type Item struct {
 	Kind        string              `json:"kind" doc:"dm, comment, mention or review."`
 	Text        string              `json:"text"`
 	Mine        bool                `json:"mine" doc:"Written by your account."`
-	SentBy      string              `json:"sentBy,omitempty" doc:"Who wrote it in Vocero."`
+	SentBy      string              `json:"sentBy,omitempty" doc:"Who wrote it in Aloud."`
 	Author      *Contact            `json:"author,omitempty"`
 	ParentID    string              `json:"parentId,omitempty"`
 	Attachments []social.Attachment `json:"attachments,omitempty"`
@@ -69,7 +69,7 @@ type Thread struct {
 
 // PostRef identifies the post a comment belongs to.
 type PostRef struct {
-	ID    string `json:"id,omitempty" doc:"Vocero's post id, when it was made here."`
+	ID    string `json:"id,omitempty" doc:"Aloud's post id, when it was made here."`
 	Text  string `json:"text,omitempty"`
 	Image string `json:"image,omitempty"`
 	URL   string `json:"url,omitempty"`

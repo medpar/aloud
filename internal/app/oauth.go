@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/netguard"
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/netguard"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/store"
 )
 
 // OAuthError follows RFC 6749, so programs understand it.
@@ -35,7 +35,7 @@ const (
 	codeLife  = 5 * time.Minute
 )
 
-// OAuthClient is a program that asks to use Vocero, such as Claude.
+// OAuthClient is a program that asks to use Aloud, such as Claude.
 type OAuthClient struct {
 	ID        string   `json:"client_id"`
 	Name      string   `json:"client_name"`
@@ -137,10 +137,10 @@ func (a *App) CheckConsent(ctx context.Context, q url.Values) (*Consent, error) 
 		back = c.Redirects[0]
 	}
 	if !okRedirect(back) || !slices.ContainsFunc(c.Redirects, func(r string) bool { return sameRedirect(r, back) }) {
-		return nil, bad("", "%s asked to be sent to an address it did not register, so Vocero stopped the request.", c.Name)
+		return nil, bad("", "%s asked to be sent to an address it did not register, so Aloud stopped the request.", c.Name)
 	}
 	if q.Get("response_type") != "code" || q.Get("code_challenge") == "" || q.Get("code_challenge_method") != "S256" {
-		return nil, bad("", "%s sent a request without PKCE, which Vocero requires.", c.Name)
+		return nil, bad("", "%s sent a request without PKCE, which Aloud requires.", c.Name)
 	}
 	if r := q.Get("resource"); r != "" && !strings.HasPrefix(strings.ToLower(r)+"/", strings.ToLower(a.URL)+"/") {
 		return nil, bad("", "%s asked for access to a different server.", c.Name)
@@ -231,7 +231,7 @@ type Tokens struct {
 
 // Token exchanges a code or a refresh token.
 func (a *App) Token(ctx context.Context, f url.Values) (*Tokens, error) {
-	out := &Tokens{Access: "voc_" + store.Secret(), Type: "Bearer", Expires: int(tokenLife.Seconds()), Refresh: "vor_" + store.Secret()}
+	out := &Tokens{Access: "alo_" + store.Secret(), Type: "Bearer", Expires: int(tokenLife.Seconds()), Refresh: "alr_" + store.Secret()}
 	until := a.now() + tokenLife.Milliseconds()
 	switch f.Get("grant_type") {
 	case "authorization_code":
@@ -305,7 +305,7 @@ type SettingsInput struct {
 func (a *App) GetSettings(context.Context) (*Settings, error) {
 	var days int
 	store.Into(a.Setting("media_days", "0"), &days)
-	return &Settings{Name: a.Setting("name", "Vocero"), MediaDays: days}, nil
+	return &Settings{Name: a.Setting("name", "Aloud"), MediaDays: days}, nil
 }
 
 // SaveSettings changes the workspace settings.

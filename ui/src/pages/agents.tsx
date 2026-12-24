@@ -70,35 +70,35 @@ function Guide() {
   const [who, setWho] = useState('claude')
   const url = location.origin
   const mcp = `${url}/mcp`
-  const skill = (dir: string) => `mkdir -p ${dir}/vocero && curl -fsSL ${url}/skill.md -o ${dir}/vocero/SKILL.md`
+  const skill = (dir: string) => `mkdir -p ${dir}/aloud && curl -fsSL ${url}/skill.md -o ${dir}/aloud/SKILL.md`
   const hidden = !useOverview()?.public || local.test(location.host)
   const ask = 'Look at how our posts did this month, then schedule three for next week at the best times.'
   const guides: Record<string, { name: string; steps: [string, string?][] }> = {
     claude: { name: 'Claude Code', steps: [
-      ['Add Vocero in your terminal.', `claude mcp add --scope user --transport http vocero ${mcp}`],
-      ['Sign in. Your browser opens and asks what the agent may do.', 'claude mcp login vocero'],
+      ['Add Aloud in your terminal.', `claude mcp add --scope user --transport http aloud ${mcp}`],
+      ['Sign in. Your browser opens and asks what the agent may do.', 'claude mcp login aloud'],
       ['Optional: teach it how to write good posts here.', skill('~/.claude/skills')],
       ['Ask for something.', ask],
     ] },
     codex: { name: 'Codex', steps: [
-      ['Add Vocero in your terminal.', `codex mcp add vocero --url ${mcp}`],
-      ['Sign in. Your browser opens and asks what the agent may do.', 'codex mcp login vocero'],
+      ['Add Aloud in your terminal.', `codex mcp add aloud --url ${mcp}`],
+      ['Sign in. Your browser opens and asks what the agent may do.', 'codex mcp login aloud'],
       ['Optional: teach it how to write good posts here.', skill('~/.agents/skills')],
       ['Ask for something.', ask],
     ] },
     cursor: { name: 'Cursor', steps: [
-      ['Add this to ~/.cursor/mcp.json. Cursor then asks you to sign in.', JSON.stringify({ mcpServers: { vocero: { url: mcp } } }, null, 2)],
+      ['Add this to ~/.cursor/mcp.json. Cursor then asks you to sign in.', JSON.stringify({ mcpServers: { aloud: { url: mcp } } }, null, 2)],
       ['Ask for something.', ask],
     ] },
     app: { name: 'Claude app', steps: [
       ['Open claude.ai/customize/connectors, press Add, then Add custom connector, and paste this address.', mcp],
       ['Keep OAuth as the way to sign in, press Add, and allow it here.'],
-      ['In a chat, press +, then Connectors, and turn Vocero on.'],
+      ['In a chat, press +, then Connectors, and turn Aloud on.'],
       ['Ask for something.', ask],
     ] },
     api: { name: 'Your own code', steps: [
-      ['Make a key with “New key” above and keep it in the environment.', 'export VOCERO_KEY=voc_…'],
-      ['Send a post. Without “at” it goes out now; “queue” takes the next free time.', `curl ${url}/v1/posts \\\n  -H "Authorization: Bearer $VOCERO_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"text": "Hello from our API", "to": ["all"], "at": "queue"}'`],
+      ['Make a key with “New key” above and keep it in the environment.', 'export ALOUD_KEY=alo_…'],
+      ['Send a post. Without “at” it goes out now; “queue” takes the next free time.', `curl ${url}/v1/posts \\\n  -H "Authorization: Bearer $ALOUD_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"text": "Hello from our API", "to": ["all"], "at": "queue"}'`],
       ['Every call is described here.', `${url}/openapi.json`],
     ] },
   }
@@ -111,7 +111,7 @@ function Guide() {
           {Object.entries(guides).map(([k, v]) => <button key={k} type="button" aria-pressed={k === who} onClick={() => setWho(k)}>{v.name}</button>)}
         </div>
         <div class="stack">
-          {who === 'app' && hidden && <Note kind="warn">The Claude app connects from the internet, so it needs Vocero on a public HTTPS address with the usual port. Claude Code and Codex work with this address as it is.</Note>}
+          {who === 'app' && hidden && <Note kind="warn">The Claude app connects from the internet, so it needs Aloud on a public HTTPS address with the usual port. Claude Code and Codex work with this address as it is.</Note>}
           <ol class="steps">
             {g.steps.map(([says, code]) => <li key={says}><p style={{ paddingTop: 4 }}>{says}</p>{code && <Shell text={code} wrapped={!code.includes('\n')} />}</li>)}
           </ol>
@@ -158,10 +158,10 @@ function KeyBox({ k, close }: { k?: Key; close: () => void }) {
     return (
       <Box title="Copy the key now" onClose={close}>
         <div class="stack">
-          <p>Vocero does not show it again.</p>
+          <p>Aloud does not show it again.</p>
           <Shell text={made} wrapped />
           <p class="soft">With Claude Code on a machine without a browser:</p>
-          <Shell text={`claude mcp add --scope user --transport http vocero ${location.origin}/mcp --header "Authorization: Bearer ${made}"`} wrapped />
+          <Shell text={`claude mcp add --scope user --transport http aloud ${location.origin}/mcp --header "Authorization: Bearer ${made}"`} wrapped />
           <div class="row" style={{ justifyContent: 'flex-end' }}><Btn main onClick={close}>Done</Btn></div>
         </div>
       </Box>
@@ -202,7 +202,7 @@ function Webhooks() {
   if (!res.data) return <Waiting of={res} />
   return (
     <div class="scroll">
-      {!res.data.length && <Empty title="No webhooks yet"><p class="soft">Vocero can call your own program when a post goes out, a comment arrives or an account disconnects.</p></Empty>}
+      {!res.data.length && <Empty title="No webhooks yet"><p class="soft">Aloud can call your own program when a post goes out, a comment arrives or an account disconnects.</p></Empty>}
       {!!res.data.length && (
         <table class="table flush fold">
           <thead><tr><th style={{ width: 44 }}>On</th><th>Webhook</th><th>Events</th><th>Status</th><th /></tr></thead>
@@ -273,7 +273,7 @@ function WebhookBox({ w, close }: { w?: Webhook; close: () => void }) {
     return (
       <Box title="Copy the signing secret now" onClose={close}>
         <div class="stack">
-          <p>Every call is signed with it, the way standardwebhooks.com describes, so your program can check that it comes from Vocero.</p>
+          <p>Every call is signed with it, the way standardwebhooks.com describes, so your program can check that it comes from Aloud.</p>
           <Shell text={secret} wrapped />
           <div class="row" style={{ justifyContent: 'flex-end' }}><Btn main onClick={close}>Done</Btn></div>
         </div>

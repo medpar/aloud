@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "vocero-ui",
+      "name": "aloud-ui",
       "dependencies": {
         "preact": "^11.3.0",
       },

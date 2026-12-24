@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/store"
 )
 
 // Profile groups the accounts of one brand, project or client.
@@ -452,7 +452,7 @@ type Platform struct {
 	VerifyToken string   `json:"verifyToken,omitempty" doc:"Verify token to register together with the webhook URL."`
 }
 
-// made reports whether Vocero invents this setting instead of asking for it:
+// made reports whether Aloud invents this setting instead of asking for it:
 // secrets that only prove a webhook call is genuine.
 func made(key string) bool { return key == "webhook_secret" || key == "verify_token" }
 
@@ -490,13 +490,13 @@ func (a *App) platform(ctx context.Context, in social.Info) Platform {
 		}
 	}
 	if p.Info.Callback && !a.Public() {
-		p.Problem = in.Name + " needs to reach this server over public HTTPS. Set VOCERO_URL to its public address."
+		p.Problem = in.Name + " needs to reach this server over public HTTPS. Set ALOUD_URL to its public address."
 	}
 	return p
 }
 
 // appValues returns the developer app settings of a network. Environment
-// variables such as VOCERO_X_CLIENT_ID win over saved ones.
+// variables such as ALOUD_X_CLIENT_ID win over saved ones.
 func (a *App) appValues(ctx context.Context, platform string) map[string]string {
 	out := map[string]string{}
 	p := social.Get(platform)
@@ -512,7 +512,7 @@ func (a *App) appValues(ctx context.Context, platform string) map[string]string 
 		if made(f.Key) {
 			out[f.Key] = a.DB.Derive(platform + " " + f.Key)
 		}
-		if v := env("VOCERO_" + strings.ToUpper(platform+"_"+f.Key)); v != "" {
+		if v := env("ALOUD_" + strings.ToUpper(platform+"_"+f.Key)); v != "" {
 			out[f.Key] = v
 		}
 	}

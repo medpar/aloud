@@ -22,7 +22,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 const (
@@ -49,7 +49,7 @@ func (Provider) Info() social.Info {
 		Limits: social.Limits{
 			Text: 800, TextUnit: social.Runes, Title: 100,
 			Images: 5, Videos: 1, NeedsMedia: true,
-			// Pinterest takes 20 MB per image. Vocero keeps them smaller
+			// Pinterest takes 20 MB per image. Aloud keeps them smaller
 			// because they travel as text inside the request.
 			ImageTypes: []string{"image/jpeg", "image/png"}, ImageBytes: 10 << 20, ImagePixels: 3000,
 			VideoTypes: []string{"video/mp4", "video/quicktime", "video/x-m4v"}, VideoBytes: 2 << 30, MinVideoSecs: 4, MaxVideoSecs: 300,

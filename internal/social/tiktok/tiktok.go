@@ -24,7 +24,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 const (
@@ -55,7 +55,7 @@ func (Provider) Info() social.Info {
 			{Key: "client_id", Label: "Client key", Type: "string", Required: true},
 			{Key: "client_secret", Label: "Client secret", Type: "secret", Required: true},
 			{Key: "scopes", Label: "Scopes", Type: "string", Default: strings.Join(allScopes, ","),
-				Help: "TikTok refuses to connect when Vocero asks for a scope your app does not have. Remove those here."},
+				Help: "TikTok refuses to connect when Aloud asks for a scope your app does not have. Remove those here."},
 		},
 		Limits: social.Limits{
 			Text: 2200, TextUnit: social.UTF16, Title: 90,
@@ -87,14 +87,14 @@ func (Provider) Info() social.Info {
 			"Add the Login Kit product, turn on Web, and enter this redirect URI: {callback}",
 			"Add the Content Posting API product and turn on Direct Post.",
 			"Under Scopes, add user.info.profile, user.info.stats, video.list, video.publish and video.upload.",
-			"For photo posts, open URL properties and verify the address of this Vocero server.",
+			"For photo posts, open URL properties and verify the address of this Aloud server.",
 			"Create a sandbox and add your TikTok account as a target user to try it, or submit the app for review.",
 			"Copy the client key and client secret here.",
 		},
 		SetupURL: "https://developers.tiktok.com/apps/",
 		Notes: []string{
 			"Until TikTok audits your app, direct posts are only visible to you, the TikTok account must be private when posting, and at most 5 accounts can post per day.",
-			"TikTok's rules say that apps made only for yourself or your team do not pass the audit. Draft mode does not need it: Vocero sends the media and you press Post in the TikTok app.",
+			"TikTok's rules say that apps made only for yourself or your team do not pass the audit. Draft mode does not need it: Aloud sends the media and you press Post in the TikTok app.",
 			"In draft mode TikTok does not accept a caption for videos, and it holds at most 5 unfinished drafts per 24 hours.",
 			"TikTok allows about 15 direct posts per account per day, counted across every app you use.",
 			"TikTok downloads photos from your server, so photo posts need a public HTTPS address that you verified in the TikTok developer portal. Videos are uploaded and do not.",

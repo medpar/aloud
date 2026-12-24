@@ -1,8 +1,8 @@
 package instagram
 
 import (
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/meta"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/meta"
 )
 
 // faults explains the codes of instagram-graph-api/reference/error-codes and

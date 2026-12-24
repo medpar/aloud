@@ -62,7 +62,7 @@ export function Accounts() {
               <Networks of={[...platforms.values()].filter((p) => p.ready)} />
               {[...platforms.values()].some((p) => !p.ready) && (
                 <>
-                  <p class="soft" style={{ paddingTop: 12 }}>These only let registered apps publish. You make one for free, once, and Vocero shows every step.</p>
+                  <p class="soft" style={{ paddingTop: 12 }}>These only let registered apps publish. You make one for free, once, and Aloud shows every step.</p>
                   <Networks of={[...platforms.values()].filter((p) => !p.ready)} />
                 </>
               )}
@@ -103,7 +103,7 @@ function Actions({ a }: { a: Account }) {
       a.status === 'paused' ? { label: 'Resume', do: () => act('PATCH', path, { paused: false }, 'Publishing again', ...touched) } : { label: 'Pause', do: () => act('PATCH', path, { paused: true }, 'Paused. Its posts wait.', ...touched) },
       { label: 'Reconnect', do: () => setQ({ again: a.id }) },
       { label: 'Disconnect', danger: true, do: async () => {
-        if ((await askFor({ title: `Disconnect ${a.username || a.name}?`, body: 'Its conversations and numbers leave Vocero, and what is scheduled for it does not go out. Nothing changes on the network.', yes: 'Disconnect', danger: true })) !== null) await act('DELETE', path, undefined, 'Disconnected', ...touched)
+        if ((await askFor({ title: `Disconnect ${a.username || a.name}?`, body: 'Its conversations and numbers leave Aloud, and what is scheduled for it does not go out. Nothing changes on the network.', yes: 'Disconnect', danger: true })) !== null) await act('DELETE', path, undefined, 'Disconnected', ...touched)
       } },
     ]} />
   )
@@ -124,7 +124,7 @@ function Edit({ a, close }: { a: Account; close: () => void }) {
       <form onSubmit={(e) => { e.preventDefault(); void save() }}>
         <Check checked={inbox} onInput={setInbox} help={paid ? 'X charges about $0.015 for each new comment or message, because it bills the person who wrote too.' : undefined}>Bring comments and messages to the inbox</Check>
         <Check checked={metrics} onInput={setMetrics} help={paid ? 'X charges $0.001 to $0.005 a day for each post it reads.' : undefined}>Read how posts are doing</Check>
-        {paid && <Input label="Most to spend per month, in dollars" type="number" min="0" step="0.5" value={cap} onInput={setCap} placeholder="No limit" help="Vocero stops using X for the month when it gets there." />}
+        {paid && <Input label="Most to spend per month, in dollars" type="number" min="0" step="0.5" value={cap} onInput={setCap} placeholder="No limit" help="Aloud stops using X for the month when it gets there." />}
         {profiles.length > 1 && <Pick label="Profile" value={profile} onInput={setProfile} choices={profiles.map((p) => [p.id, p.name])} />}
         <div class="row" style={{ justifyContent: 'flex-end' }}><Btn onClick={close}>Cancel</Btn><Btn type="submit" main>Save changes</Btn></div>
       </form>
@@ -203,7 +203,7 @@ function Connect({ p, again, close }: { p: Platform; again?: Account; close: () 
           <>
             {fields.length > 0 && p.setup && <Steps of={p.setup} />}
             {fields.length > 0 && p.setupUrl && p.auth !== 'oauth' && <div><a class="btn" href={p.setupUrl} target="_blank" rel="noreferrer">Open {p.name}<Icon name="out" size={14} /></a></div>}
-            {!fields.length && <p>{p.name} asks you to sign in and allow Vocero to publish. Then you come back here.</p>}
+            {!fields.length && <p>{p.name} asks you to sign in and allow Aloud to publish. Then you come back here.</p>}
             {wrong}
             {fields.length > 0 && <form class="stack" onSubmit={(e) => { e.preventDefault(); void start(values) }}><Fields of={fields} values={values} onInput={setValues} /><button type="submit" hidden /></form>}
           </>

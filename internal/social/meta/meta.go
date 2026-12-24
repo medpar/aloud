@@ -21,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Version of the Graph API used for Instagram and Facebook.
@@ -200,7 +200,7 @@ type Insights struct {
 	} `json:"data"`
 }
 
-// Into copies the metrics Meta reported to out under Vocero's names. A metric
+// Into copies the metrics Meta reported to out under Aloud's names. A metric
 // with one value per day gives its latest day.
 func (in Insights) Into(out social.Metrics, names map[string]string) {
 	for _, d := range in.Data {

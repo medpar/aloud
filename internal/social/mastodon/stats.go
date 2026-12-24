@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 func (*provider) PostMetrics(ctx context.Context, a *social.Account, ids []string) (map[string]social.Metrics, error) {

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Publish posts the status, then the thread as replies to each other, then the

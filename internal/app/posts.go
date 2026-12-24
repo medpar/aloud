@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/store"
 )
 
 // Post statuses.
@@ -88,8 +88,8 @@ type Repeat struct {
 	Count      int        `json:"count,omitempty" doc:"Stop after this many posts, counting the first."`
 	Until      *time.Time `json:"until,omitempty" doc:"Stop after this time."`
 	Variations []string   `json:"variations,omitempty" doc:"Texts to rotate through, so the same words do not repeat."`
-	Done       int        `json:"done,omitempty" doc:"Posts made so far. Set by Vocero."`
-	From       *time.Time `json:"from,omitempty" doc:"First time of the series. Set by Vocero."`
+	Done       int        `json:"done,omitempty" doc:"Posts made so far. Set by Aloud."`
+	From       *time.Time `json:"from,omitempty" doc:"First time of the series. Set by Aloud."`
 }
 
 // ReviewState is where a post is in approval.
@@ -134,7 +134,7 @@ type Target struct {
 	RemoteID    string         `json:"remoteId,omitempty"`
 	Error       *TargetError   `json:"error,omitempty"`
 	Warnings    []string       `json:"warnings,omitempty"`
-	RetryAt     *time.Time     `json:"retryAt,omitempty" doc:"When Vocero tries again."`
+	RetryAt     *time.Time     `json:"retryAt,omitempty" doc:"When Aloud tries again."`
 	Attempts    int            `json:"attempts,omitempty"`
 	Cost        float64        `json:"cost,omitempty" doc:"US dollars charged by the network."`
 	PublishedAt *time.Time     `json:"publishedAt,omitempty"`
@@ -1071,7 +1071,7 @@ func (a *App) UpdatePost(ctx context.Context, in PostInput) (*Post, error) {
 	return a.saved(ctx, p, "changed", now)
 }
 
-// DeletePost removes a post from Vocero. It does not touch the networks.
+// DeletePost removes a post from Aloud. It does not touch the networks.
 func (a *App) DeletePost(ctx context.Context, id string) error {
 	p, err := a.Post(ctx, id)
 	if err != nil {

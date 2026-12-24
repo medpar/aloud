@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 const (
@@ -260,7 +260,7 @@ func send(ctx context.Context, a *social.Account, session string, v social.Media
 		ID string `json:"id"`
 	}
 	if json.Unmarshal(res.Body, &video) != nil || video.ID == "" {
-		return "", 0, social.Errf(social.Transient, "YouTube sent an answer Vocero could not read.")
+		return "", 0, social.Errf(social.Transient, "YouTube sent an answer Aloud could not read.")
 	}
 	return video.ID, v.Size, nil
 }

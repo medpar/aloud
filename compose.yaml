@@ -1,15 +1,15 @@
 services:
-  vocero:
+  aloud:
     build: .
-    image: ghcr.io/medpar/vocero:latest
+    image: ghcr.io/medpar/aloud:latest
     restart: unless-stopped
     ports:
       - "127.0.0.1:4180:4180" # put a reverse proxy with HTTPS in front
     environment:
-      VOCERO_URL: http://localhost:4180 # the address people and networks use
+      ALOUD_URL: http://localhost:4180 # the address people and networks use
       GOMEMLIMIT: 200MiB # tidy up before the limit below
     volumes:
-      - vocero:/data
+      - aloud:/data
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -17,4 +17,4 @@ services:
     mem_limit: 256m
 
 volumes:
-  vocero:
+  aloud:

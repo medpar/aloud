@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/socialtest"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/socialtest"
 )
 
 const (

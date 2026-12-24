@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Issue is one thing wrong with a post for one account.
@@ -116,7 +116,7 @@ func (a *App) check(ctx context.Context, x *Account, c content) (issues []Issue)
 		}
 	}
 	if info.Callback && !a.Public() && len(c.Media) > 0 {
-		fail("media", "Set VOCERO_URL to a public HTTPS address.", "%s downloads media from this server, which it cannot reach.", info.Name)
+		fail("media", "Set ALOUD_URL to a public HTTPS address.", "%s downloads media from this server, which it cannot reach.", info.Name)
 	}
 	return issues
 }

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/socialtest"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/socialtest"
 )
 
 const base = "POST slack.com/api/"
@@ -58,7 +58,7 @@ func posts(f *socialtest.Fake) *int {
 
 func TestLogin(t *testing.T) {
 	f := socialtest.NewFake(t)
-	f.JSON(base+"auth.test", 200, `{"ok":true,"url":"https://team.slack.com/","team":"Team","user":"vocero","team_id":"T1","user_id":"UBOT","bot_id":"BBOT","is_enterprise_install":false}`)
+	f.JSON(base+"auth.test", 200, `{"ok":true,"url":"https://team.slack.com/","team":"Team","user":"aloud","team_id":"T1","user_id":"UBOT","bot_id":"BBOT","is_enterprise_install":false}`)
 	f.On(base+"conversations.list", func(w http.ResponseWriter, r *http.Request) {
 		r.ParseForm()
 		if r.Form.Get("cursor") == "" {

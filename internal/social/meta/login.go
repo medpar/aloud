@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/url"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Graph is the host of Facebook Login and everything it gives access to.

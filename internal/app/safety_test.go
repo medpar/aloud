@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/medpar/vocero/internal/netguard"
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/netguard"
+	"github.com/medpar/aloud/internal/social"
 )
 
 func init() { netguard.AllowPrivate.Store(true) } // the test servers are on this machine
@@ -283,7 +283,7 @@ func TestPrivateAddressesNeedPermission(t *testing.T) {
 	}
 	netguard.AllowPrivate.Store(false)
 	defer netguard.AllowPrivate.Store(true)
-	if d := try(inside.URL); !strings.Contains(d.Answer, "VOCERO_PRIVATE_URLS") {
+	if d := try(inside.URL); !strings.Contains(d.Answer, "ALOUD_PRIVATE_URLS") {
 		t.Errorf("%+v", d)
 	}
 	// Networks where people type in the server use this client.

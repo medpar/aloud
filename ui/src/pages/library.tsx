@@ -6,7 +6,7 @@ import type { Link, Media } from '../types'
 import { act, askFor, Btn, copy, Empty, Filter, Menu, say, Search, Waiting } from '../ui'
 import { chooseFiles, upload } from '../upload'
 
-/** Every file sent to Vocero. With pick it is for choosing some. */
+/** Every file sent to Aloud. With pick it is for choosing some. */
 export function Library({ pick }: { pick?: (m: Media[]) => void }) {
   const [kind, setKind] = useState('')
   const [find, setFind] = useState('')

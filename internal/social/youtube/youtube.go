@@ -25,8 +25,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/google"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/google"
 )
 
 const (

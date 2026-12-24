@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/socialtest"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/socialtest"
 )
 
 const (
@@ -73,7 +73,7 @@ func TestPublishPhoto(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := sent(t, f)
-	if fmt.Sprint(body["media"]) != "[map[mediaFormat:PHOTO sourceUrl:https://vocero.test/m/med_1]]" || fmt.Sprint(body["callToAction"]) != "map[actionType:CALL]" {
+	if fmt.Sprint(body["media"]) != "[map[mediaFormat:PHOTO sourceUrl:https://aloud.test/m/med_1]]" || fmt.Sprint(body["callToAction"]) != "map[actionType:CALL]" {
 		t.Errorf("body %v", body)
 	}
 	p = socialtest.Post("x", socialtest.File(t, social.Image, "image/jpeg", 10))
@@ -177,7 +177,7 @@ func TestExchangeListsLocations(t *testing.T) {
 		}
 		fmt.Fprint(w, `{"locations":[{"name":"locations/201","title":"Café","storefrontAddress":{"locality":"Sevilla"}}]}`)
 	})
-	r := social.AuthRequest{App: account().App, Redirect: "https://vocero.test/cb", State: "st", Verifier: "v"}
+	r := social.AuthRequest{App: account().App, Redirect: "https://aloud.test/cb", State: "st", Verifier: "v"}
 	accs, err := Provider{}.Exchange(t.Context(), r, url.Values{"code": {"c"}})
 	if err != nil || len(accs) != 2 {
 		t.Fatalf("%+v, %v", accs, err)

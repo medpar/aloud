@@ -72,7 +72,7 @@ export function Automations() {
         )}
         {writer && (
           <section class="page" style={{ gap: 12 }}>
-            <h2>{res.data.length ? 'Ideas to start from' : 'Let Vocero answer, share and tidy up for you'}</h2>
+            <h2>{res.data.length ? 'Ideas to start from' : 'Let Aloud answer, share and tidy up for you'}</h2>
             <div class="ideas">
               {recipes.map((r) => <button key={r.title} type="button" onClick={() => { setRecipe(r.draft); setQ({ edit: 'new' }) }}><span class="strong">{r.title}</span><span class="soft">{r.says}</span></button>)}
             </div>
@@ -197,7 +197,7 @@ function Details({ s, set, hint }: { s: Step; set: (c: Partial<Step>) => void; h
   const text = (label: string) => (
     <>
       <Area label={label} rows={s.type === 'post' ? 4 : 2} value={s.text ?? ''} onInput={(text) => set({ text })} help={`You can use ${hint}.`} />
-      {s.variations !== undefined ? <Area label="Other ways to say it" rows={3} value={more} onInput={(v) => { setMore(v); set({ variations: v.split('\n').map((x) => x.trim()).filter(Boolean) }) }} help="One per line. Vocero takes turns, so it does not repeat itself." /> : <div><button type="button" class="link" onClick={() => set({ variations: [] })}>Add other ways to say it</button></div>}
+      {s.variations !== undefined ? <Area label="Other ways to say it" rows={3} value={more} onInput={(v) => { setMore(v); set({ variations: v.split('\n').map((x) => x.trim()).filter(Boolean) }) }} help="One per line. Aloud takes turns, so it does not repeat itself." /> : <div><button type="button" class="link" onClick={() => set({ variations: [] })}>Add other ways to say it</button></div>}
     </>
   )
   switch (s.type) {
@@ -208,7 +208,7 @@ function Details({ s, set, hint }: { s: Step; set: (c: Partial<Step>) => void; h
     case 'wait':
       return <Input label="How long" value={s.for ?? ''} onInput={(v) => set({ for: v })} placeholder="10m, 2h or 3d" />
     case 'webhook':
-      return <Input label="Address" type="url" value={s.url ?? ''} onInput={(url) => set({ url })} placeholder="https://" help="Vocero sends it a signed POST with what happened." />
+      return <Input label="Address" type="url" value={s.url ?? ''} onInput={(url) => set({ url })} placeholder="https://" help="Aloud sends it a signed POST with what happened." />
     case 'repost': case 'post':
       return (
         <>

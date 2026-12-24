@@ -1,6 +1,6 @@
 # Run it on a server
 
-Any machine with Docker will do. Vocero needs about 10 MB of memory, plus room on disk for your pictures and videos.
+Any machine with Docker will do. Aloud needs about 10 MB of memory, plus room on disk for your pictures and videos.
 
 - [Give it an address](#give-it-an-address)
 - [First start](#first-start)
@@ -12,11 +12,11 @@ Any machine with Docker will do. Vocero needs about 10 MB of memory, plus room o
 
 ## Give it an address
 
-Vocero listens on port 4180 of the machine itself. A reverse proxy in front adds HTTPS. Two things have to match: the proxy's address and `VOCERO_URL` in `compose.yaml`.
+Aloud listens on port 4180 of the machine itself. A reverse proxy in front adds HTTPS. Two things have to match: the proxy's address and `ALOUD_URL` in `compose.yaml`.
 
 ```yaml
     environment:
-      VOCERO_URL: https://social.example.com
+      ALOUD_URL: https://social.example.com
 ```
 
 **Caddy** gets the certificate for you. This is the whole `Caddyfile`:
@@ -41,9 +41,9 @@ location / {
 }
 ```
 
-**No public address?** A tunnel such as Cloudflare Tunnel or Tailscale Funnel gives you one without opening ports. Point it at `http://localhost:4180` and put its address in `VOCERO_URL`.
+**No public address?** A tunnel such as Cloudflare Tunnel or Tailscale Funnel gives you one without opening ports. Point it at `http://localhost:4180` and put its address in `ALOUD_URL`.
 
-If the proxy runs in Docker too, put both in the same network and point it at `vocero:4180`.
+If the proxy runs in Docker too, put both in the same network and point it at `aloud:4180`.
 
 ## First start
 
@@ -51,10 +51,10 @@ If the proxy runs in Docker too, put both in the same network and point it at `v
 docker compose up -d --build
 ```
 
-On a public address, only someone who can read the server's log may create the first account. Vocero writes the link there:
+On a public address, only someone who can read the server's log may create the first account. Aloud writes the link there:
 
 ```bash
-docker compose logs vocero
+docker compose logs aloud
 ```
 
 Then [connect a network](networks.md) and [introduce your agent](../README.md#get-started-in-3-minutes), with your address instead of `localhost:4180`.
@@ -73,30 +73,30 @@ It takes a second or two. Posts that were due meanwhile go out right after.
 
 ## Back up and restore
 
-Three things matter: the database, the key that encrypts your tokens, and the media. You can copy them while Vocero runs.
+Three things matter: the database, the key that encrypts your tokens, and the media. You can copy them while Aloud runs.
 
 ```bash
-docker compose exec -T vocero /vocero backup - > vocero.db
+docker compose exec -T aloud /aloud backup - > aloud.db
 ```
 
 ```bash
-docker compose cp vocero:/data/secret.key .
+docker compose cp aloud:/data/secret.key .
 ```
 
 ```bash
-docker compose cp vocero:/data/media .
+docker compose cp aloud:/data/media .
 ```
 
 Keep `secret.key` somewhere else than the database. Whoever has both can post as you.
 
-To restore, put `vocero.db`, `secret.key` and `media` in an empty folder called `backup`, and start with an empty volume:
+To restore, put `aloud.db`, `secret.key` and `media` in an empty folder called `backup`, and start with an empty volume:
 
 ```bash
 docker compose create --build
 ```
 
 ```bash
-docker compose cp -a backup/. vocero:/data/
+docker compose cp -a backup/. aloud:/data/
 ```
 
 ```bash
@@ -111,13 +111,13 @@ Everything you change often is in the app. These are for the server:
 
 | Variable | What it does | Without it |
 | --- | --- | --- |
-| `VOCERO_URL` | The address people and networks use | `http://localhost:4180` |
-| `VOCERO_ADDR` | Where it listens. `:4180` also accepts other machines | `127.0.0.1:4180`, and `:4180` in the container |
-| `VOCERO_DATA` | The folder for data | `data`, or `/data` in Docker |
-| `VOCERO_SECRET` | Encrypts tokens, instead of the file `secret.key` | A key is made and kept in the data folder |
-| `VOCERO_PRIVATE_URLS` | Set it to `1` to let webhooks and automations call addresses in your own network, such as n8n on the same machine | Private addresses are refused |
-| `VOCERO_DEBUG` | Set it to `1` for a talkative log | Only what matters |
-| `VOCERO_X_CLIENT_ID` and so on | Keys of your developer apps. [Each network](networks.md) lists its own | You enter them in the app |
+| `ALOUD_URL` | The address people and networks use | `http://localhost:4180` |
+| `ALOUD_ADDR` | Where it listens. `:4180` also accepts other machines | `127.0.0.1:4180`, and `:4180` in the container |
+| `ALOUD_DATA` | The folder for data | `data`, or `/data` in Docker |
+| `ALOUD_SECRET` | Encrypts tokens, instead of the file `secret.key` | A key is made and kept in the data folder |
+| `ALOUD_PRIVATE_URLS` | Set it to `1` to let webhooks and automations call addresses in your own network, such as n8n on the same machine | Private addresses are refused |
+| `ALOUD_DEBUG` | Set it to `1` for a talkative log | Only what matters |
+| `ALOUD_X_CLIENT_ID` and so on | Keys of your developer apps. [Each network](networks.md) lists its own | You enter them in the app |
 
 ## Without Docker
 
@@ -128,23 +128,23 @@ make build
 ```
 
 ```bash
-VOCERO_URL=https://social.example.com VOCERO_DATA=/var/lib/vocero ./vocero serve
+ALOUD_URL=https://social.example.com ALOUD_DATA=/var/lib/aloud ./aloud serve
 ```
 
-A service for systemd, in `/etc/systemd/system/vocero.service`:
+A service for systemd, in `/etc/systemd/system/aloud.service`:
 
 ```ini
 [Unit]
-Description=Vocero
+Description=Aloud
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-ExecStart=/usr/local/bin/vocero serve
-Environment=VOCERO_URL=https://social.example.com
-Environment=VOCERO_ADDR=127.0.0.1:4180
-Environment=VOCERO_DATA=/var/lib/vocero
-StateDirectory=vocero
+ExecStart=/usr/local/bin/aloud serve
+Environment=ALOUD_URL=https://social.example.com
+Environment=ALOUD_ADDR=127.0.0.1:4180
+Environment=ALOUD_DATA=/var/lib/aloud
+StateDirectory=aloud
 DynamicUser=yes
 Restart=on-failure
 
@@ -156,9 +156,9 @@ WantedBy=multi-user.target
 
 | What you see | What to do |
 | --- | --- |
-| Someone forgot their password | `docker compose exec vocero /vocero password them@example.com` |
-| "another Vocero is using" the folder | Two are running. Stop one |
-| A network says the redirect address is wrong | It must be `VOCERO_URL` followed by `/connect/callback`, in the app and in the developer page of the network |
-| Pictures fail on Instagram or Threads | Open `VOCERO_URL` from your phone without Wi-Fi. If that does not work, the network cannot reach it either |
-| An agent cannot sign in | The address you gave it must be `VOCERO_URL` followed by `/mcp` |
+| Someone forgot their password | `docker compose exec aloud /aloud password them@example.com` |
+| "another Aloud is using" the folder | Two are running. Stop one |
+| A network says the redirect address is wrong | It must be `ALOUD_URL` followed by `/connect/callback`, in the app and in the developer page of the network |
+| Pictures fail on Instagram or Threads | Open `ALOUD_URL` from your phone without Wi-Fi. If that does not work, the network cannot reach it either |
+| An agent cannot sign in | The address you gave it must be `ALOUD_URL` followed by `/mcp` |
 | A post says its result is unclear | The network never confirmed it. Look at your profile, then choose whether it is live or should go out again |

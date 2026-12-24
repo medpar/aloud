@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/app"
+	"github.com/medpar/aloud/internal/app"
 )
 
 type schema = map[string]any
@@ -212,14 +212,14 @@ func (s *Server) OpenAPI() schema {
 	problem := d.of(reflect.TypeFor[app.Error]())
 	return schema{
 		"openapi":  "3.1.0",
-		"info":     schema{"title": "Vocero API", "version": s.app.Version, "description": "Schedule, publish and manage social media posts, comments and messages."},
+		"info":     schema{"title": "Aloud API", "version": s.app.Version, "description": "Schedule, publish and manage social media posts, comments and messages."},
 		"servers":  []any{schema{"url": s.app.URL}},
 		"tags":     groups,
 		"paths":    paths,
 		"security": []any{schema{"key": []any{}}},
 		"components": schema{
 			"schemas":         d.defs,
-			"securitySchemes": schema{"key": schema{"type": "http", "scheme": "bearer", "description": "An API key made under Agents, New key. It starts with voc_."}},
+			"securitySchemes": schema{"key": schema{"type": "http", "scheme": "bearer", "description": "An API key made under Agents, New key. It starts with alo_."}},
 			"responses": schema{"Error": schema{"description": "What went wrong and how to fix it.", "content": schema{"application/json": schema{"schema": schema{
 				"type": "object", "properties": schema{"error": problem}, "required": []string{"error"}}}}}},
 		},

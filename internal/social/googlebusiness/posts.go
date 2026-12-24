@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Variables so tests do not wait.
@@ -64,7 +64,7 @@ func (Provider) Publish(ctx context.Context, a *social.Account, p *social.Post) 
 	}
 	out := &social.Published{ID: p.State[statePost], URL: post.URL}
 	if failed != nil {
-		out.Warnings = append(out.Warnings, "Google took the post, but Vocero could not check whether it is visible: "+failed.Error())
+		out.Warnings = append(out.Warnings, "Google took the post, but Aloud could not check whether it is visible: "+failed.Error())
 	} else if err != nil {
 		out.Warnings = append(out.Warnings, "Google is still checking this post, so it may take a while to appear.")
 	}
@@ -126,7 +126,7 @@ func describe(a *social.Account, p *social.Post) (map[string]any, error) {
 		}
 		if m.URL == "" {
 			return nil, social.Errf(social.Invalid, "Google downloads photos from this server, which has no public address.").
-				WithFix("Set the public HTTPS address of Vocero, or post without a photo.")
+				WithFix("Set the public HTTPS address of Aloud, or post without a photo.")
 		}
 		body["media"] = []map[string]string{{"mediaFormat": "PHOTO", "sourceUrl": m.URL}}
 	} else if p.Text == "" && topic == "standard" {

@@ -9,12 +9,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/medpar/vocero/internal/app"
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/app"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Protocol versions. The newest has no handshake: every request stands alone.
-// The older ones start with initialize, which Vocero answers without keeping
+// The older ones start with initialize, which Aloud answers without keeping
 // a session, so both kinds of client work.
 const modern = "2026-07-28"
 
@@ -50,7 +50,7 @@ type rpcAnswer struct {
 	Error   *rpcError       `json:"error,omitempty"`
 }
 
-const instructions = `Vocero publishes to the user's social media accounts.
+const instructions = `Aloud publishes to the user's social media accounts.
 Call list_accounts first to see where you can post. create_post takes the text, to (accounts) and at (now, queue, a time, or nothing for a draft). It checks the limits of every network and says what to fix.
 Write a different text per network with custom when the tone or the length calls for it.
 Report the links from the result, or the error and its fix.
@@ -118,7 +118,7 @@ func (s *Server) Answer(ctx context.Context, q *rpcRequest) *rpcAnswer {
 		out.Error = &rpcError{Code: -32022, Message: "Unsupported protocol version", Data: schema{"supported": append([]string{modern}, legacy...), "requested": v}}
 		return out
 	}
-	info := schema{"name": "vocero", "title": "Vocero", "version": s.app.Version}
+	info := schema{"name": "aloud", "title": "Aloud", "version": s.app.Version}
 	caps := schema{"tools": schema{}}
 	result := schema{}
 	switch q.Method {

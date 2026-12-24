@@ -7,7 +7,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // BulkInput creates many posts at once.

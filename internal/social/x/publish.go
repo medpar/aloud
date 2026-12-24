@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 func (provider) Publish(ctx context.Context, a *social.Account, p *social.Post) (*social.Published, error) {

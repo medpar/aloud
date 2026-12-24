@@ -39,7 +39,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // version is the newest API version. LinkedIn keeps each one for a year.
@@ -171,7 +171,7 @@ func readError(r *social.Response, e *social.Error) {
 	case r.Status == 404:
 		e.Message = "LinkedIn cannot find this. It may have been deleted."
 	case r.Status == 426:
-		e.Message, e.Fix = "LinkedIn retired the version of its API that this Vocero uses.", "Update Vocero."
+		e.Message, e.Fix = "LinkedIn retired the version of its API that this Aloud uses.", "Update Aloud."
 	case r.Status == 429:
 		e.Message = "LinkedIn is limiting how much this account can do for now."
 		if e.RetryAfter == 0 {

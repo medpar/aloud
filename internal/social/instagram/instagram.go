@@ -25,8 +25,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/meta"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/meta"
 )
 
 const (
@@ -97,10 +97,10 @@ func (provider) Info() social.Info {
 			"If API setup with Unified login is missing, connect the app to a business portfolio. Meta wants that portfolio to be a different one from the portfolio that owns the Instagram account.",
 			"An older app that already has API setup with Instagram login keeps working: use its Instagram app ID and secret and leave Configuration ID empty.",
 			"Instagram downloads the media from this server, so posts need a public HTTPS address.",
-			"Instagram limits how many posts an account can publish through the API in 24 hours. Its documentation says 100 in one place and 50 in another, so Vocero asks for the current limit before each post.",
+			"Instagram limits how many posts an account can publish through the API in 24 hours. Its documentation says 100 in one place and 50 in another, so Aloud asks for the current limit before each post.",
 			"The API cannot delete posts or like comments.",
 			"You can answer a message for 24 hours after the person last wrote, and send one private reply to a comment within 7 days.",
-			"Instant comments need an app with Advanced Access, which means App Review. Without it Vocero checks for comments regularly.",
+			"Instant comments need an app with Advanced Access, which means App Review. Without it Aloud checks for comments regularly.",
 		},
 		Callback: true,
 	}

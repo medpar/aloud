@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 type shareStats struct {
@@ -132,7 +132,7 @@ func (provider) AccountMetrics(ctx context.Context, a *social.Account) (social.M
 
 func (provider) RecentPosts(ctx context.Context, a *social.Account, since time.Time, limit int) ([]social.ExternalPost, error) {
 	if !isOrg(a) {
-		return nil, needsPage("Reading posts made outside Vocero")
+		return nil, needsPage("Reading posts made outside Aloud")
 	}
 	var page struct {
 		Elements []struct {

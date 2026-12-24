@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/socialtest"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/socialtest"
 )
 
 const (
@@ -17,7 +17,7 @@ const (
 
 func request() social.AuthRequest {
 	return social.AuthRequest{App: map[string]string{"client_id": "cid", "client_secret": "sec"},
-		Redirect: "https://vocero.test/oauth/youtube", State: "st", Verifier: "ver"}
+		Redirect: "https://aloud.test/oauth/youtube", State: "st", Verifier: "ver"}
 }
 
 func TestAuthURL(t *testing.T) {
@@ -27,7 +27,7 @@ func TestAuthURL(t *testing.T) {
 	}
 	q := u.Query()
 	for k, want := range map[string]string{"client_id": "cid", "state": "st", "access_type": "offline", "prompt": "select_account consent",
-		"scope": scope, "code_challenge": social.Challenge("ver"), "redirect_uri": "https://vocero.test/oauth/youtube"} {
+		"scope": scope, "code_challenge": social.Challenge("ver"), "redirect_uri": "https://aloud.test/oauth/youtube"} {
 		if q.Get(k) != want {
 			t.Errorf("%s = %q, want %q", k, q.Get(k), want)
 		}

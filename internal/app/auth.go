@@ -10,7 +10,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/store"
 )
 
 const sessionLife = 60 * 24 * time.Hour
@@ -85,7 +85,7 @@ func (a *App) Signup(ctx context.Context, in SignupInput, from string) (string, 
 	gone := forbidden("This invite link is not valid any more. Ask for a new one.")
 	if a.Fresh(ctx) {
 		if a.Setup != "" && in.Invite != a.Setup {
-			return "", forbidden("This Vocero is on the internet and has no owner yet.").with("Open the setup link that is in its log.")
+			return "", forbidden("This Aloud is on the internet and has no owner yet.").with("Open the setup link that is in its log.")
 		}
 	} else {
 		var ok int
@@ -227,7 +227,7 @@ type KeyInput struct {
 
 // CreateKey makes an API key.
 func (a *App) CreateKey(ctx context.Context, in KeyInput) (*Key, error) {
-	k := &Key{ID: store.ID("key"), Access: "write", Kind: "key", Created: a.Now(), Secret: "voc_" + store.Secret()}
+	k := &Key{ID: store.ID("key"), Access: "write", Kind: "key", Created: a.Now(), Secret: "alo_" + store.Secret()}
 	k.Hint = k.Secret[len(k.Secret)-4:]
 	if err := a.applyKey(ctx, k, in); err != nil {
 		return nil, err

@@ -46,7 +46,7 @@ export const can = (role: string | undefined, need: 'editor' | 'admin') => (leve
 
 export function useTitle(title: string) {
   useEffect(() => {
-    document.title = title === 'Vocero' ? title : `${title} – Vocero`
+    document.title = title === 'Aloud' ? title : `${title} – Aloud`
   }, [title])
 }
 

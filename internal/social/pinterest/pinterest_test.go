@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/socialtest"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/socialtest"
 )
 
 const (
@@ -194,7 +194,7 @@ func TestSandbox(t *testing.T) {
 }
 
 func TestOAuth(t *testing.T) {
-	r := social.AuthRequest{App: account().App, Redirect: "https://vocero.test/cb", State: "st", Verifier: "v"}
+	r := social.AuthRequest{App: account().App, Redirect: "https://aloud.test/cb", State: "st", Verifier: "v"}
 	link, err := Provider{}.AuthURL(t.Context(), r)
 	u, _ := url.Parse(link)
 	if q := u.Query(); err != nil || q.Get("state") != "st" || q.Get("client_id") != "cid" || !strings.Contains(q.Get("scope"), "pins:write") {

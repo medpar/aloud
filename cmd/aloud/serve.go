@@ -17,11 +17,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/api"
-	"github.com/medpar/vocero/internal/app"
-	"github.com/medpar/vocero/internal/demo"
-	"github.com/medpar/vocero/internal/netguard"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/api"
+	"github.com/medpar/aloud/internal/app"
+	"github.com/medpar/aloud/internal/demo"
+	"github.com/medpar/aloud/internal/netguard"
+	"github.com/medpar/aloud/internal/store"
 )
 
 // Only this machine, until someone decides otherwise. The container image
@@ -33,7 +33,7 @@ type config struct {
 }
 
 func fromEnv() config {
-	c := config{addr: cmp.Or(os.Getenv("VOCERO_ADDR"), defaultAddr), url: os.Getenv("VOCERO_URL"), data: cmp.Or(os.Getenv("VOCERO_DATA"), "data"), secret: os.Getenv("VOCERO_SECRET")}
+	c := config{addr: cmp.Or(os.Getenv("ALOUD_ADDR"), defaultAddr), url: os.Getenv("ALOUD_URL"), data: cmp.Or(os.Getenv("ALOUD_DATA"), "data"), secret: os.Getenv("ALOUD_SECRET")}
 	if c.url == "" {
 		c.url = "http://localhost" + portOf(c.addr)
 	}
@@ -48,19 +48,19 @@ func portOf(addr string) string {
 func open(c config) (*app.App, error) {
 	u, err := url.Parse(c.url)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || strings.Trim(u.Path, "/") != "" {
-		return nil, fmt.Errorf("VOCERO_URL must be the address people open, such as https://vocero.example.com, and it is %q", c.url)
+		return nil, fmt.Errorf("ALOUD_URL must be the address people open, such as https://aloud.example.com, and it is %q", c.url)
 	}
 	db, err := store.Open(c.data, c.secret)
 	if err != nil {
 		return nil, err
 	}
 	level := slog.LevelInfo
-	if os.Getenv("VOCERO_DEBUG") != "" {
+	if os.Getenv("ALOUD_DEBUG") != "" {
 		level = slog.LevelDebug
 	}
 	a := app.New(db, c.url, slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level})))
 	a.Version = version
-	netguard.AllowPrivate.Store(os.Getenv("VOCERO_PRIVATE_URLS") != "")
+	netguard.AllowPrivate.Store(os.Getenv("ALOUD_PRIVATE_URLS") != "")
 	return a, nil
 }
 
@@ -82,7 +82,7 @@ func listen(ctx context.Context, a *app.App, c config) error {
 	if err := a.DB.Own(ctx); err != nil {
 		return err
 	}
-	// Vocero allocates little, so collecting garbage more often costs nothing
+	// Aloud allocates little, so collecting garbage more often costs nothing
 	// noticeable and keeps memory low.
 	if os.Getenv("GOGC") == "" {
 		debug.SetGCPercent(40)
@@ -98,7 +98,7 @@ func listen(ctx context.Context, a *app.App, c config) error {
 		BaseContext: func(net.Listener) context.Context { return live }, ErrorLog: slog.NewLogLogger(a.Log.Handler(), slog.LevelDebug)}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(l) }()
-	a.Log.Info("Vocero is running", "url", a.URL, "version", version)
+	a.Log.Info("Aloud is running", "url", a.URL, "version", version)
 	if a.Setup != "" {
 		a.Log.Info("open this link to create the first account", "link", a.URL+"/join/"+a.Setup)
 	}
@@ -125,7 +125,7 @@ func listen(ctx context.Context, a *app.App, c config) error {
 
 // tryDemo runs a throwaway server with sample data. Nothing leaves the machine.
 func tryDemo(ctx context.Context) error {
-	dir, err := os.MkdirTemp("", "vocero-demo-*")
+	dir, err := os.MkdirTemp("", "aloud-demo-*")
 	if err != nil {
 		return err
 	}
@@ -140,7 +140,7 @@ func tryDemo(ctx context.Context) error {
 	if err := demo.Fill(ctx, a); err != nil {
 		return err
 	}
-	fmt.Printf("\n  Vocero demo: %s\n  Email:       %s\n  Password:    %s\n\n  The networks are simulated and everything is deleted when you stop it.\n\n", a.URL, demo.Email, demo.Password)
+	fmt.Printf("\n  Aloud demo: %s\n  Email:       %s\n  Password:    %s\n\n  The networks are simulated and everything is deleted when you stop it.\n\n", a.URL, demo.Email, demo.Password)
 	return listen(ctx, a, c)
 }
 
@@ -165,7 +165,7 @@ func health(ctx context.Context) error {
 
 func backup(ctx context.Context, args []string) error {
 	if len(args) != 1 {
-		return errors.New("say where to write it: vocero backup vocero-backup.db, or - to print it")
+		return errors.New("say where to write it: aloud backup aloud-backup.db, or - to print it")
 	}
 	c := fromEnv()
 	db, err := store.Open(c.data, c.secret)
@@ -200,7 +200,7 @@ func backup(ctx context.Context, args []string) error {
 
 func password(ctx context.Context, args []string) error {
 	if len(args) != 1 {
-		return errors.New("say whose: vocero password you@example.com")
+		return errors.New("say whose: aloud password you@example.com")
 	}
 	fmt.Fprint(os.Stderr, "New password (10 characters or more): ")
 	line, err := bufio.NewReader(os.Stdin).ReadString('\n')

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 const maxCaption = 1024

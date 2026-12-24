@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // TikTok takes chunks of 5 to 64 MB, and a last chunk of up to 128 MB.
@@ -91,7 +91,7 @@ func start(ctx context.Context, a *social.Account, p *social.Post, inbox, isVide
 		for i, m := range p.Media {
 			if m.URL == "" {
 				return nil, social.Errf(social.Invalid, "TikTok downloads photos from this server, which has no public address.").
-					WithFix("Set the public HTTPS address of Vocero, or post a video instead.")
+					WithFix("Set the public HTTPS address of Aloud, or post a video instead.")
 			}
 			urls[i] = m.URL
 		}

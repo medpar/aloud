@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/meta"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/meta"
 )
 
 type post struct {

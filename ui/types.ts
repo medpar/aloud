@@ -1,5 +1,5 @@
 // Writes src/types.ts from the server's own description of its API.
-// Run it with: go run ./cmd/vocero openapi | bun ui/types.ts
+// Run it with: go run ./cmd/aloud openapi | bun ui/types.ts
 type Schema = Record<string, any>
 const doc = JSON.parse(await Bun.stdin.text())
 const ref = (s: Schema): string => {

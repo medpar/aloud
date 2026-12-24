@@ -3,7 +3,7 @@ BUN ?= bun
 
 # One program with everything inside.
 build: ui
-	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o vocero ./cmd/vocero
+	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o aloud ./cmd/aloud
 
 # The web app, into internal/web/dist.
 ui: ui/node_modules
@@ -14,7 +14,7 @@ ui/node_modules: ui/bun.lock
 
 # The API types the web app uses. Run it after changing the API.
 types:
-	go run ./cmd/vocero openapi | $(BUN) ui/types.ts
+	go run ./cmd/aloud openapi | $(BUN) ui/types.ts
 
 # docs/networks.md, from what the adapters say about themselves.
 docs:
@@ -22,7 +22,7 @@ docs:
 
 # Sample data and simulated networks on http://localhost:4180.
 demo: build
-	./vocero demo
+	./aloud demo
 
 # The web app with live reload on :5173. Keep "make demo" running next to it.
 dev: ui/node_modules
@@ -36,6 +36,6 @@ check: ui/node_modules
 	cd ui && $(BUN) x tsc --noEmit
 
 image:
-	docker build --build-arg VERSION=$(VERSION) -t ghcr.io/medpar/vocero .
+	docker build --build-arg VERSION=$(VERSION) -t ghcr.io/medpar/aloud .
 
 .PHONY: build ui types docs demo dev check image

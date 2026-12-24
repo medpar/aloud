@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Message types a person writes. The others are notes such as "Anna joined".
@@ -115,7 +115,7 @@ func after(ctx context.Context, a *social.Account, channel string, since time.Ti
 }
 
 // comment converts a message. ok is false for notes and for the bot's own
-// messages, which Vocero wrote and already has.
+// messages, which Aloud wrote and already has.
 func comment(a *social.Account, m message) (c social.Comment, ok bool) {
 	if m.Type != ordinary && m.Type != answer || m.Author.ID == a.Meta["bot"] {
 		return c, false

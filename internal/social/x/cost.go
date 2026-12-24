@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Prices in US dollars, from docs.x.com/x-api/getting-started/pricing. X lists

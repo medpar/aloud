@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/medpar/vocero/internal/demo"
+	"github.com/medpar/aloud/internal/demo"
 )
 
 func (a answer) each(fn func(map[string]any)) {
@@ -57,7 +57,7 @@ func TestApprovalCannotBeLifted(t *testing.T) {
 		w.do("PATCH", "/v1/keys/"+m["id"].(string), key, `{"review":false}`).is(403)
 	})
 	a := w.do("POST", "/mcp", key, rpc("tools/call", `{"name":"call_operation","arguments":{"name":"create_key","arguments":{"name":"mine"}}}`)).is(200)
-	if strings.Contains(a.body, "voc_") {
+	if strings.Contains(a.body, "alo_") {
 		t.Error("made a key through MCP")
 	}
 }

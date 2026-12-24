@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/socialtest"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/socialtest"
 )
 
 const (
@@ -73,7 +73,7 @@ func TestLoginWithToken(t *testing.T) {
 
 func TestOAuth(t *testing.T) {
 	f := socialtest.NewFake(t)
-	f.JSON("POST "+api+"apps", 200, `{"id":"5","name":"Vocero","client_id":"cid","client_secret":"sec","redirect_uris":["https://v.example/cb"]}`)
+	f.JSON("POST "+api+"apps", 200, `{"id":"5","name":"Aloud","client_id":"cid","client_secret":"sec","redirect_uris":["https://v.example/cb"]}`)
 	f.JSON("POST m.example/oauth/token", 200, `{"access_token":"tok","token_type":"Bearer","scope":"read:accounts write:statuses","created_at":1573979017}`)
 	f.JSON("GET "+api+"accounts/verify_credentials", 200, verified)
 	f.JSON("GET m.example/api/v2/instance", 404, `{"error":"Not Found"}`)

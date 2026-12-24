@@ -15,10 +15,10 @@ import (
 )
 
 // AllowPrivate lets requests reach loopback and private addresses, for people
-// who run other tools next to Vocero. VOCERO_PRIVATE_URLS turns it on.
+// who run other tools next to Aloud. ALOUD_PRIVATE_URLS turns it on.
 var AllowPrivate atomic.Bool
 
-var errPrivate = errors.New("this address is on a private network, and Vocero only goes there when VOCERO_PRIVATE_URLS=1 is set")
+var errPrivate = errors.New("this address is on a private network, and Aloud only goes there when ALOUD_PRIVATE_URLS=1 is set")
 
 var shared = netip.MustParsePrefix("100.64.0.0/10")
 

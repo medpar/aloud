@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // loginWebhook checks the URL by sending nothing: Slack complains about the

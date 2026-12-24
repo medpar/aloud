@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 type message struct {
@@ -121,7 +121,7 @@ func (provider) Receive(r *http.Request, body []byte, app map[string]string) ([]
 		Edited  *message `json:"edited_message"`
 	}
 	if err := json.Unmarshal(body, &up); err != nil {
-		return nil, social.Errf(social.Invalid, "Telegram sent something Vocero could not read.")
+		return nil, social.Errf(social.Invalid, "Telegram sent something Aloud could not read.")
 	}
 	m := up.Message
 	if m == nil {

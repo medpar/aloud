@@ -49,7 +49,7 @@ function Results({ r, old }: { r: Report; old: boolean }) {
   if (!r.totals.posts && !r.followers)
     return (
       <Empty title="No numbers yet">
-        <p class="soft">Vocero starts counting when your first posts are out, and reads older posts from accounts that allow it.</p>
+        <p class="soft">Aloud starts counting when your first posts are out, and reads older posts from accounts that allow it.</p>
         <a class="btn" href="/accounts">See accounts</a>
       </Empty>
     )

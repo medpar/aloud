@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Actions leaves out like and follow: X removed them from every self-serve

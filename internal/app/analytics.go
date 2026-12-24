@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/store"
 )
 
 func (a *App) readsMetrics(x *Account) bool {
@@ -223,7 +223,7 @@ type PostStats struct {
 	Account    string         `json:"accountId"`
 	Platform   string         `json:"platform"`
 	Username   string         `json:"username"`
-	PostID     string         `json:"postId,omitempty" doc:"Vocero's post id. Absent on posts made elsewhere."`
+	PostID     string         `json:"postId,omitempty" doc:"Aloud's post id. Absent on posts made elsewhere."`
 	Text       string         `json:"text"`
 	Image      string         `json:"image,omitempty"`
 	URL        string         `json:"url,omitempty"`
@@ -284,7 +284,7 @@ type AccountStats struct {
 	Platform  string `json:"platform"`
 	Username  string `json:"username"`
 	Followers *int64 `json:"followers,omitempty"`
-	Gained    *int64 `json:"followersGained,omitempty" doc:"Change over the period, since the first day Vocero measured."`
+	Gained    *int64 `json:"followersGained,omitempty" doc:"Change over the period, since the first day Aloud measured."`
 	Totals
 }
 

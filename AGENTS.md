@@ -1,8 +1,8 @@
-# Vocero, for agents working on the code
+# Aloud, for agents working on the code
 
-Vocero is a self-hosted server that schedules, publishes and answers on 14 social networks. AI agents write most of the posts and people check them in the web app. It is one Go program with SQLite and the web app inside.
+Aloud is a self-hosted server that schedules, publishes and answers on 14 social networks. AI agents write most of the posts and people check them in the web app. It is one Go program with SQLite and the web app inside.
 
-To **use** Vocero instead of changing it, read `/skill.md` or `/llms.txt` on a running server.
+To **use** Aloud instead of changing it, read `/skill.md` or `/llms.txt` on a running server.
 
 ## What matters most, in this order
 
@@ -18,10 +18,10 @@ make dev       # the web app with live reload on :5173, next to make demo
 make check     # what CI checks: format, vet, tests, types
 make types     # after changing the API: regenerates ui/src/types.ts
 make docs      # after changing an adapter's setup or notes: regenerates docs/networks.md
-make build     # ./vocero, with everything inside
+make build     # ./aloud, with everything inside
 ```
 
-You need Go 1.27 and Bun. The demo signs in with `ana@huso.example` and `demo-vocero`. To test one package, run `go test ./internal/social/bluesky`. For anything about timing or shared state add `-race`.
+You need Go 1.27 and Bun. The demo signs in with `ana@huso.example` and `demo-aloud`. To test one package, run `go test ./internal/social/bluesky`. For anything about timing or shared state add `-race`.
 
 `internal/web/dist` is generated. After changing `ui/`, run `make ui` before `go build`, or the program keeps the old app.
 
@@ -29,8 +29,8 @@ You need Go 1.27 and Bun. The demo signs in with `ana@huso.example` and `demo-vo
 
 | Path | What it is |
 | --- | --- |
-| `cmd/vocero` | The command: server, demo, backup, and the client commands agents use |
-| `internal/app` | Vocero itself: posts, publishing, inbox, automations, stats, people, keys. Everything else is a thin layer over it |
+| `cmd/aloud` | The command: server, demo, backup, and the client commands agents use |
+| `internal/app` | Aloud itself: posts, publishing, inbox, automations, stats, people, keys. Everything else is a thin layer over it |
 | `internal/api` | HTTP. `ops.go` lists every operation once; REST, OpenAPI, MCP and the command line come from that list |
 | `internal/social` | What a network must offer, and helpers. One folder per network, registered in `all` |
 | `internal/store` | Opens, migrates and encrypts the database. The queries live next to the code that uses them |
@@ -85,7 +85,7 @@ You need Go 1.27 and Bun. The demo signs in with `ana@huso.example` and `demo-vo
 
 ## Do not
 
-- Copy code from Postiz. It is AGPL, and Vocero was written without it.
+- Copy code from Postiz. It is AGPL, and Aloud was written without it.
 - Use private or scraped APIs of a network. Accounts get closed for it.
 - Publish to real accounts while testing. Use the demo.
 - Put keys, tokens, real names, accounts, server addresses or machine paths in code, tests, screenshots or commit messages. The repository is public.

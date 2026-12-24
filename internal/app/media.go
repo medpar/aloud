@@ -29,10 +29,10 @@ import (
 	xdraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 
-	"github.com/medpar/vocero/internal/netguard"
-	"github.com/medpar/vocero/internal/probe"
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/netguard"
+	"github.com/medpar/aloud/internal/probe"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/store"
 )
 
 // MaxUpload is the largest file accepted.
@@ -90,7 +90,7 @@ func (a *App) AddMedia(ctx context.Context, name string, r io.Reader) (*Media, e
 	m := &Media{ID: store.ID("med"), Name: name, Size: n, Created: a.Now()}
 	info, err := probe.File(tmp.Name())
 	if err != nil {
-		return nil, bad("file", "Vocero could not read this file: %v.", err)
+		return nil, bad("file", "Aloud could not read this file: %v.", err)
 	}
 	m.Mime, m.Width, m.Height, m.Seconds = info.Mime, info.Width, info.Height, info.Seconds
 	if m.Kind = mimes[m.Mime]; m.Kind == "" {

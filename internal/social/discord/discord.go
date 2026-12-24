@@ -22,14 +22,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 const (
 	api = "https://discord.com/api/v10"
 	cdn = "https://cdn.discordapp.com"
 	// Discord blocks programs that do not introduce themselves in this format.
-	userAgent = "DiscordBot (https://github.com/medpar/vocero, 1)"
+	userAgent = "DiscordBot (https://github.com/medpar/aloud, 1)"
 
 	// What the bot needs: view, send, manage, embed, attach, history, mention
 	// everyone, react, create and write in threads, polls, pins.
@@ -99,7 +99,7 @@ func (provider) Info() social.Info {
 			"Complete way: open the developer portal, choose New Application and open its Bot page.",
 			"Choose Reset Token and copy the token.",
 			"On the same page, turn on Message Content Intent so replies can be read.",
-			"Enter the token here. If the bot is not in your server yet, Vocero gives you the link to add it.",
+			"Enter the token here. If the bot is not in your server yet, Aloud gives you the link to add it.",
 		},
 		SetupURL: "https://discord.com/developers/applications",
 		Notes: []string{

@@ -19,10 +19,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/medpar/vocero/internal/app"
-	"github.com/medpar/vocero/internal/demo"
-	_ "github.com/medpar/vocero/internal/social/all"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/app"
+	"github.com/medpar/aloud/internal/demo"
+	_ "github.com/medpar/aloud/internal/social/all"
+	"github.com/medpar/aloud/internal/store"
 )
 
 type world struct {
@@ -176,7 +176,7 @@ func TestAccess(t *testing.T) {
 	cookie := w.cookie
 	w.cookie = ""
 	w.do("GET", "/v1/posts", "", "").is(401)
-	w.do("GET", "/v1/posts", "voc_wrong", "").is(401)
+	w.do("GET", "/v1/posts", "alo_wrong", "").is(401)
 	w.cookie = cookie
 	reader, writer := w.key(`{"name":"r","access":"read"}`), w.key(`{"name":"w"}`)
 	w.do("GET", "/v1/posts", reader, "").is(200)

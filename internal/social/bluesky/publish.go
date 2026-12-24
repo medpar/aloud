@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 type postRecord struct {
@@ -116,7 +116,7 @@ func buildRecord(ctx context.Context, a *social.Account, p *social.Post, i int, 
 			link := it.Text[l[0].Start:l[0].End]
 			c, err := cardEmbed(ctx, a, link)
 			if err != nil {
-				out.Warnings = append(out.Warnings, "Bluesky shows no preview for "+link+" because Vocero could not read the page.")
+				out.Warnings = append(out.Warnings, "Bluesky shows no preview for "+link+" because Aloud could not read the page.")
 			} else {
 				media = c
 			}

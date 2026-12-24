@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/socialtest"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/socialtest"
 )
 
 const base = "discord.com/api/v10"
@@ -29,7 +29,7 @@ func hook() *social.Account {
 }
 
 func msg(id, channel string) string {
-	return fmt.Sprintf(`{"id":%q,"channel_id":%q,"type":0,"content":"x","author":{"id":"1","username":"vocero","global_name":null,"avatar":null},"timestamp":"2026-12-20T10:00:00.000000+00:00","edited_timestamp":null,"attachments":[],"embeds":[],"mentions":[],"pinned":false}`, id, channel)
+	return fmt.Sprintf(`{"id":%q,"channel_id":%q,"type":0,"content":"x","author":{"id":"1","username":"aloud","global_name":null,"avatar":null},"timestamp":"2026-12-20T10:00:00.000000+00:00","edited_timestamp":null,"attachments":[],"embeds":[],"mentions":[],"pinned":false}`, id, channel)
 }
 
 func payload(t *testing.T, r socialtest.Recorded) map[string]any {
@@ -70,7 +70,7 @@ const guildChannels = `[{"id":"11","type":4,"name":"Group","position":0},{"id":"
 
 func TestLoginBotAndChoices(t *testing.T) {
 	f := socialtest.NewFake(t)
-	f.JSON("GET "+base+"/users/@me", 200, `{"id":"1","username":"vocero","bot":true}`)
+	f.JSON("GET "+base+"/users/@me", 200, `{"id":"1","username":"aloud","bot":true}`)
 	f.JSON("GET "+base+"/users/@me/guilds", 200, `[{"id":"5","name":"Club","icon":"abc","owner":false,"permissions":"0"}]`)
 	f.JSON("GET "+base+"/guilds/5/channels", 200, guildChannels)
 	got, err := provider{}.Login(ctx, map[string]string{"bot_token": "Bot b0t"})
@@ -310,7 +310,7 @@ func TestErrors(t *testing.T) {
 func TestCommentsAndActions(t *testing.T) {
 	f := socialtest.NewFake(t)
 	person := func(id, channel, kind, ref, text string) string {
-		s := strings.Replace(msg(id, channel), `"author":{"id":"1","username":"vocero"`, `"author":{"id":"8","username":"bob"`, 1)
+		s := strings.Replace(msg(id, channel), `"author":{"id":"1","username":"aloud"`, `"author":{"id":"8","username":"bob"`, 1)
 		s = strings.Replace(s, `"type":0,"content":"x"`, `"type":`+kind+`,"content":"`+text+`"`, 1)
 		if ref != "" {
 			s = strings.Replace(s, `"pinned":false`, `"pinned":false,"message_reference":{"message_id":"`+ref+`","channel_id":"`+channel+`"}`, 1)

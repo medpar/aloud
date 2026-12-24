@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // LinkedIn reads post text in its "little" format, where many ordinary

@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Fake is a scripted stand-in for a network's API. Every request the adapter
@@ -123,5 +123,5 @@ func File(t testing.TB, kind, mime string, size int) social.Media {
 		t.Fatal(err)
 	}
 	return social.Media{ID: "med_1", Kind: kind, Path: path, Name: "media", Mime: mime, Size: int64(size),
-		Width: 1080, Height: 1080, Seconds: 10, URL: "https://vocero.test/m/med_1"}
+		Width: 1080, Height: 1080, Seconds: 10, URL: "https://aloud.test/m/med_1"}
 }

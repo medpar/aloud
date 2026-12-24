@@ -14,7 +14,7 @@ export class ApiError extends Error {
   }
 }
 
-export const problem = (e: unknown) => (e instanceof ApiError ? [e.message, e.fix].filter(Boolean).join(' ') : 'Vocero did not answer. Check your connection.')
+export const problem = (e: unknown) => (e instanceof ApiError ? [e.message, e.fix].filter(Boolean).join(' ') : 'Aloud did not answer. Check your connection.')
 
 export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
   const file = body instanceof FormData || body instanceof Blob

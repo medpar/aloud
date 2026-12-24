@@ -20,9 +20,9 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/medpar/vocero/internal/api"
-	"github.com/medpar/vocero/internal/app"
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/api"
+	"github.com/medpar/aloud/internal/app"
+	"github.com/medpar/aloud/internal/social"
 )
 
 type command struct {
@@ -47,7 +47,7 @@ func (c command) start(ctx context.Context, args []string) error {
 	f.BoolVar(&f.json, "json", false, "print the raw answer")
 	f.SetOutput(os.Stderr)
 	f.Usage = func() {
-		fmt.Fprintf(os.Stderr, "vocero %s %s\n\n", c.name, c.args)
+		fmt.Fprintf(os.Stderr, "aloud %s %s\n\n", c.name, c.args)
 		f.PrintDefaults()
 	}
 	if c.set != nil {
@@ -77,7 +77,7 @@ func (c command) start(ctx context.Context, args []string) error {
 	return c.run(ctx, load(), f)
 }
 
-// client talks to a Vocero server.
+// client talks to a Aloud server.
 type client struct {
 	URL string `json:"url"`
 	Key string `json:"key"`
@@ -88,7 +88,7 @@ func configFile() string {
 	if err != nil {
 		dir = "."
 	}
-	return filepath.Join(dir, "vocero", "config.json")
+	return filepath.Join(dir, "aloud", "config.json")
 }
 
 // load reads the saved login. The environment wins, which suits agents. A
@@ -98,23 +98,23 @@ func load() *client {
 	if b, err := os.ReadFile(configFile()); err == nil {
 		_ = json.Unmarshal(b, c)
 	}
-	if u := strings.TrimRight(os.Getenv("VOCERO_URL"), "/"); u != "" && u != c.URL {
+	if u := strings.TrimRight(os.Getenv("ALOUD_URL"), "/"); u != "" && u != c.URL {
 		c.URL, c.Key = u, ""
 	}
-	c.Key = cmp.Or(os.Getenv("VOCERO_KEY"), c.Key)
+	c.Key = cmp.Or(os.Getenv("ALOUD_KEY"), c.Key)
 	return c
 }
 
 func (c *client) send(ctx context.Context, method, path, mime string, body io.Reader) ([]byte, error) {
 	if c.URL == "" || c.Key == "" {
-		return nil, errors.New("not connected to a server yet. Run vocero login, or set VOCERO_URL and VOCERO_KEY")
+		return nil, errors.New("not connected to a server yet. Run aloud login, or set ALOUD_URL and ALOUD_KEY")
 	}
 	req, err := http.NewRequestWithContext(ctx, method, c.URL+path, body)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Authorization", "Bearer "+c.Key)
-	req.Header.Set("User-Agent", "vocero-cli/"+version)
+	req.Header.Set("User-Agent", "aloud-cli/"+version)
 	if mime != "" {
 		req.Header.Set("Content-Type", mime)
 	}
@@ -134,7 +134,7 @@ func (c *client) send(ctx context.Context, method, path, mime string, body io.Re
 		Error app.Error `json:"error"`
 	}
 	if json.Unmarshal(out, &e) != nil || e.Error.Message == "" {
-		return nil, fmt.Errorf("%s answered %s. Is VOCERO_URL right?", c.URL, res.Status)
+		return nil, fmt.Errorf("%s answered %s. Is ALOUD_URL right?", c.URL, res.Status)
 	}
 	return nil, &e.Error
 }
@@ -143,7 +143,7 @@ func (c *client) send(ctx context.Context, method, path, mime string, body io.Re
 func (c *client) call(ctx context.Context, name string, args map[string]any, out any) error {
 	i := slices.IndexFunc(catalog(), func(t api.Tool) bool { return t.Name == name })
 	if i < 0 {
-		return fmt.Errorf("there is no operation %q. Find one with vocero ops", name)
+		return fmt.Errorf("there is no operation %q. Find one with aloud ops", name)
 	}
 	op := catalog()[i]
 	path, query, body := op.Path, url.Values{}, map[string]any{}
@@ -403,7 +403,7 @@ var commands = []command{
 	}, set: func(f *flags) { f.flag("unread", "only what is new") }},
 	{name: "reply", args: `ID "TEXT"`, run: func(ctx context.Context, c *client, f *flags) error {
 		if f.NArg() != 2 {
-			return errors.New(`write it as: vocero reply thr_… "Thank you."`)
+			return errors.New(`write it as: aloud reply thr_… "Thank you."`)
 		}
 		return ask(ctx, c, f, "reply", map[string]any{"id": f.Arg(0), "text": f.Arg(1)}, func(app.Item) { fmt.Println("Sent.") })
 	}},
@@ -444,7 +444,7 @@ var commands = []command{
 	}},
 	{name: "do", args: "NAME key=value...", run: func(ctx context.Context, c *client, f *flags) error {
 		if f.NArg() == 0 {
-			return errors.New("say which operation. vocero ops lists them")
+			return errors.New("say which operation. aloud ops lists them")
 		}
 		args := map[string]any{}
 		for _, kv := range f.Args()[1:] {
@@ -619,7 +619,7 @@ func installSkill(_ context.Context, c *client, f *flags) error {
 		return err
 	}
 	for _, dir := range []string{".claude", ".agents"} { // Claude Code, and Codex with others that follow it
-		path := filepath.Join(home, dir, "skills", "vocero", "SKILL.md")
+		path := filepath.Join(home, dir, "skills", "aloud", "SKILL.md")
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return err
 		}
@@ -671,7 +671,7 @@ func (c *client) forward(ctx context.Context, msg []byte) []byte {
 		return b
 	}
 	if c.URL == "" || c.Key == "" {
-		return fail("Vocero is not connected to a server. Run vocero login, or set VOCERO_URL and VOCERO_KEY.")
+		return fail("Aloud is not connected to a server. Run aloud login, or set ALOUD_URL and ALOUD_KEY.")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.URL+"/mcp", bytes.NewReader(msg))
 	if err != nil {
@@ -690,12 +690,12 @@ func (c *client) forward(ctx context.Context, msg []byte) []byte {
 	}
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return fail("Vocero cannot be reached at " + c.URL + ".")
+		return fail("Aloud cannot be reached at " + c.URL + ".")
 	}
 	defer res.Body.Close()
 	b, err := io.ReadAll(res.Body)
 	if err != nil {
-		return fail("The answer from Vocero was cut off.")
+		return fail("The answer from Aloud was cut off.")
 	}
 	var answer struct {
 		Version string    `json:"jsonrpc"`
@@ -705,7 +705,7 @@ func (c *client) forward(ctx context.Context, msg []byte) []byte {
 		return nil
 	}
 	if json.Unmarshal(b, &answer) != nil && answer.Version == "" {
-		return fail("Vocero answered " + res.Status + ".")
+		return fail("Aloud answered " + res.Status + ".")
 	}
 	if answer.Version == "" {
 		return fail(answer.Error.Message + " " + answer.Error.Fix)

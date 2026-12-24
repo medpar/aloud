@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/meta"
-	"github.com/medpar/vocero/internal/social/socialtest"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/meta"
+	"github.com/medpar/aloud/internal/social/socialtest"
 )
 
 const (
@@ -91,13 +91,13 @@ func TestImage(t *testing.T) {
 func TestReelAndStory(t *testing.T) {
 	f := fake(t)
 	p := socialtest.Post("Watch", socialtest.File(t, social.Video, "video/mp4", 10))
-	p.Media[0].CoverURL = "https://vocero.test/m/cover.jpg"
+	p.Media[0].CoverURL = "https://aloud.test/m/cover.jpg"
 	p.Options = social.Options{"share_to_feed": false, "trial_reel": "MANUAL", "thumb_offset": 1500.0}
 	if _, err := (provider{}).Publish(ctx, account(), p); err != nil {
 		t.Fatal(err)
 	}
 	want(t, form(t, f.Last(create)), "media_type", "REELS", "video_url", p.Media[0].URL, "share_to_feed", "false",
-		"cover_url", "https://vocero.test/m/cover.jpg", "thumb_offset", "", "trial_params", `{"graduation_strategy":"MANUAL"}`)
+		"cover_url", "https://aloud.test/m/cover.jpg", "thumb_offset", "", "trial_params", `{"graduation_strategy":"MANUAL"}`)
 
 	p = socialtest.Post("Today only", socialtest.File(t, social.Image, "image/jpeg", 10))
 	p.Options, p.FirstComment = social.Options{"type": "story"}, "x"
@@ -203,7 +203,7 @@ func TestRefusals(t *testing.T) {
 
 func TestInstagramLogin(t *testing.T) {
 	f := fake(t)
-	r := social.AuthRequest{App: map[string]string{"client_id": "ig", "client_secret": "s"}, Redirect: "https://vocero.test/connect/callback", State: "st"}
+	r := social.AuthRequest{App: map[string]string{"client_id": "ig", "client_secret": "s"}, Redirect: "https://aloud.test/connect/callback", State: "st"}
 	link, _ := provider{}.AuthURL(ctx, r)
 	u, _ := url.Parse(link)
 	if u.Host+u.Path != "www.instagram.com/oauth/authorize" {
@@ -242,7 +242,7 @@ func TestInstagramLogin(t *testing.T) {
 func TestUnifiedLogin(t *testing.T) {
 	f := fake(t)
 	const g = "graph.facebook.com/v27.0/"
-	r := social.AuthRequest{App: map[string]string{"client_id": "app", "client_secret": "s", "config_id": "77"}, Redirect: "https://vocero.test/connect/callback", State: "st"}
+	r := social.AuthRequest{App: map[string]string{"client_id": "app", "client_secret": "s", "config_id": "77"}, Redirect: "https://aloud.test/connect/callback", State: "st"}
 	link, _ := provider{}.AuthURL(ctx, r)
 	u, _ := url.Parse(link)
 	if u.Host+u.Path != "www.facebook.com/v27.0/dialog/oauth" {
@@ -264,7 +264,7 @@ func TestUnifiedLogin(t *testing.T) {
 		t.Errorf("Authorization = %q", h)
 	}
 	f.JSON("POST "+g+id+"/subscribed_apps", 200, `{"success":true}`)
-	if err := (provider{}).Subscribe(ctx, &list[0], "https://vocero.test/hooks/instagram"); err != nil {
+	if err := (provider{}).Subscribe(ctx, &list[0], "https://aloud.test/hooks/instagram"); err != nil {
 		t.Fatal(err)
 	}
 	want(t, form(t, f.Last("POST "+g+id+"/subscribed_apps")), "subscribed_fields", "comments,messages")

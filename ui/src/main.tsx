@@ -124,7 +124,7 @@ function Root() {
     return () => void signedOut.delete(f)
   }, [])
   if (/^\/(c|p|u)\//.test(place.path)) return <Outside />
-  if (error) return <p class="loading">Vocero is not answering. Reload the page to try again.</p>
+  if (error) return <p class="loading">Aloud is not answering. Reload the page to try again.</p>
   if (!data) return null
   if (place.path.startsWith('/join/')) return <Door mode={data.fresh ? 'signup' : 'join'} />
   if (data.fresh) return <Door mode="signup" locked={data.locked} />

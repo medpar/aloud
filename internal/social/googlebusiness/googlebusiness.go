@@ -26,8 +26,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/google"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/google"
 )
 
 const (
@@ -122,7 +122,7 @@ func readError(r *social.Response, e *social.Error) {
 		e.Message, e.Fix = "Google does not allow posts on this business location.", "Check that the profile is verified."
 	case strings.Contains(string(r.Body), "PHOTO_FETCH_FAILED"):
 		e.Message = "Google could not download the photo from this server."
-		e.Fix = "Check that the public address of Vocero opens from the internet over HTTPS."
+		e.Fix = "Check that the public address of Aloud opens from the internet over HTTPS."
 	case e.Kind == social.Invalid && e.Fix == "":
 		// The outer message only says "invalid argument". The reason is deeper.
 		for _, d := range body.Error.Details {

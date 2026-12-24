@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/meta"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/meta"
 )
 
 // The impression metrics that used to be here ended in 2025 and 2026. These

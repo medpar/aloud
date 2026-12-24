@@ -21,7 +21,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 const api = "https://slack.com/api/"
@@ -29,11 +29,11 @@ const api = "https://slack.com/api/"
 // Manifest describes the Slack app to create, with exactly the permissions
 // this package uses.
 const Manifest = `display_information:
-  name: Vocero
+  name: Aloud
   description: Publishes scheduled posts and brings the replies back
 features:
   bot_user:
-    display_name: Vocero
+    display_name: Aloud
     always_online: true
 oauth_config:
   scopes:
@@ -99,7 +99,7 @@ func (provider) Info() social.Info {
 			"Pick your workspace, choose Next and then Create.",
 			"Choose Install App, then install it in your workspace and allow it.",
 			"Open OAuth & Permissions, copy the Bot User OAuth Token and enter it here.",
-			"For a private channel, type /invite @Vocero in it first.",
+			"For a private channel, type /invite @Aloud in it first.",
 			"Quick way instead: turn on Incoming Webhooks in any Slack app, add one for your channel and enter its URL here.",
 		},
 		SetupURL: "https://api.slack.com/apps?new_app=1&manifest_yaml=" + url.QueryEscape(Manifest),
@@ -269,7 +269,7 @@ func call(ctx context.Context, a *social.Account, method string, r social.Reques
 	}
 	var b answer
 	if err := json.Unmarshal(res.Body, &b); err != nil {
-		e := social.Errf(social.Transient, "Slack sent an answer Vocero could not read.")
+		e := social.Errf(social.Transient, "Slack sent an answer Aloud could not read.")
 		if r.Publishes {
 			e.Kind = social.Uncertain
 		}

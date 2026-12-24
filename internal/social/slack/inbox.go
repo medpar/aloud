@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 type item struct {
@@ -120,7 +120,7 @@ func (provider) Comments(ctx context.Context, a *social.Account, q social.Commen
 			}
 			for _, m := range page.Messages {
 				if m.TS == ts || m.User == a.Meta["user"] || m.BotID != "" && m.BotID == a.Meta["bot"] || !m.at().After(q.Since) {
-					continue // the post itself, or what Vocero wrote and already has
+					continue // the post itself, or what Aloud wrote and already has
 				}
 				who := social.Person{ID: m.BotID, Name: m.Username}
 				if m.User != "" {

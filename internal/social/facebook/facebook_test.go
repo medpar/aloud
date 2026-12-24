@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/meta"
-	"github.com/medpar/vocero/internal/social/socialtest"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/meta"
+	"github.com/medpar/aloud/internal/social/socialtest"
 )
 
 const (
@@ -267,7 +267,7 @@ func TestErrors(t *testing.T) {
 
 func TestLogin(t *testing.T) {
 	f := fake(t)
-	r := social.AuthRequest{App: map[string]string{"client_id": "app", "client_secret": "s"}, Redirect: "https://vocero.test/connect/callback", State: "st"}
+	r := social.AuthRequest{App: map[string]string{"client_id": "app", "client_secret": "s"}, Redirect: "https://aloud.test/connect/callback", State: "st"}
 	link, _ := provider{}.AuthURL(ctx, r)
 	u, _ := url.Parse(link)
 	want(t, u.Query(), "client_id", "app", "state", "st", "redirect_uri", r.Redirect, "response_type", "code")

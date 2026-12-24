@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Variables so tests do not wait.

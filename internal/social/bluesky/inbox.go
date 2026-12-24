@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Comments reads replies, mentions and quotes from the notification feed.

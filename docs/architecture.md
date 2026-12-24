@@ -1,12 +1,12 @@
 # Architecture
 
-Vocero is one process with one database file. There is no queue server, no cache and no scheduler next to it, because SQLite and a few goroutines do that work.
+Aloud is one process with one database file. There is no queue server, no cache and no scheduler next to it, because SQLite and a few goroutines do that work.
 
 ```mermaid
 flowchart LR
   subgraph who [Who asks]
     agent[Claude Code, Codex, Cursor]
-    cli[vocero command]
+    cli[aloud command]
     code[Your code]
     web[Web app]
   end
@@ -39,7 +39,7 @@ Over MCP, agents get the 13 tools they use all the time, plus `search_operations
 
 ## The worker sleeps
 
-`App.Run` asks each kind of work (posts, webhooks, automations, inboxes, metrics, tokens, feeds, cleaning) what is due and when it wants to be asked again. Then it sleeps until the earliest of those times, or until something changes. Nothing polls the database, so an idle Vocero uses no processor time.
+`App.Run` asks each kind of work (posts, webhooks, automations, inboxes, metrics, tokens, feeds, cleaning) what is due and when it wants to be asked again. Then it sleeps until the earliest of those times, or until something changes. Nothing polls the database, so an idle Aloud uses no processor time.
 
 Work runs in small lanes: four posts, four webhooks, two background jobs and one picture at a time. One account never publishes two posts at once.
 
@@ -68,7 +68,7 @@ Approval belongs to a version. Whoever approves says which version they read, an
 
 ## Never twice
 
-Networks do not offer a way to ask "did this already arrive?", so Vocero has to remember.
+Networks do not offer a way to ask "did this already arrive?", so Aloud has to remember.
 
 ```mermaid
 sequenceDiagram
@@ -85,11 +85,11 @@ sequenceDiagram
 ```
 
 - If the mark cannot be saved, nothing is sent.
-- If Vocero stops after the mark and before the link, it finds the mark at the next start. It does not try again. It tells you that the post may be live and lets you decide.
+- If Aloud stops after the mark and before the link, it finds the mark at the next start. It does not try again. It tells you that the post may be live and lets you decide.
 - If an upload is interrupted, it continues with the steps that were saved.
 - Clear failures of the connection are tried again after 1, 5, 15, 60 and 180 minutes. Rate limits wait as long as the network says.
 - An agent that repeats a request with the same `idempotencyKey` gets the first post back.
-- A lock on the data folder keeps a second Vocero from working with the same data.
+- A lock on the data folder keeps a second Aloud from working with the same data.
 
 ## Adapters
 
@@ -103,16 +103,16 @@ Networks that push events (Instagram, Facebook, Threads, Telegram) call `/hooks/
 
 ## Security
 
-- Tokens and app keys are encrypted with AES-GCM. The key is `secret.key` in the data folder, or `VOCERO_SECRET`. Passwords, sessions, API keys and links are only stored as hashes.
+- Tokens and app keys are encrypted with AES-GCM. The key is `secret.key` in the data folder, or `ALOUD_SECRET`. Passwords, sessions, API keys and links are only stored as hashes.
 - An API key reads, writes or manages, for some brands or all. A key whose posts need approval cannot make keys, invite people or approve anything.
-- Requests to addresses that people or posts mention cannot reach private networks unless `VOCERO_PRIVATE_URLS` allows it.
+- Requests to addresses that people or posts mention cannot reach private networks unless `ALOUD_PRIVATE_URLS` allows it.
 - A new server on a public address only accepts its first account through a link in its log.
 
 ## Files
 
 ```
 data/
-  vocero.db     everything except media
+  aloud.db     everything except media
   secret.key    the key that encrypts tokens
   media/        pictures and videos
 ```

@@ -2,50 +2,50 @@
 
 <img src="site/img/icon.svg" width="96" alt="">
 
-<h1 align="center">Vocero</h1>
+<h1 align="center">Aloud</h1>
 
 **The spokesperson for your agents.**
 <br>
-Claude Code and Codex write the posts. Vocero schedules them, publishes them<br>and brings back the answers, from one small server of your own.
+Claude Code and Codex write the posts. Aloud schedules them, publishes them<br>and brings back the answers, from one small server of your own.
 
-[![CI](https://github.com/medpar/vocero/actions/workflows/ci.yml/badge.svg)](https://github.com/medpar/vocero/actions/workflows/ci.yml)
+[![CI](https://github.com/medpar/aloud/actions/workflows/ci.yml/badge.svg)](https://github.com/medpar/aloud/actions/workflows/ci.yml)
 ![14 networks](https://img.shields.io/badge/networks-14-2b2a27)
 ![Memory 6.5 MB](https://img.shields.io/badge/memory-6.5_MB-2b2a27)
 ![Speaks MCP](https://img.shields.io/badge/speaks-MCP-e8680c)
 
-[Website](https://medpar.github.io/vocero/) &nbsp; [Get started](#get-started-in-3-minutes) &nbsp; [How it works](#how-it-works) &nbsp; [Connect a network](docs/networks.md)
+[Website](https://medpar.github.io/aloud/) &nbsp; [Get started](#get-started-in-3-minutes) &nbsp; [How it works](#how-it-works) &nbsp; [Connect a network](docs/networks.md)
 
-<img src="site/img/week.webp" width="900" alt="A week of posts in Vocero, each with its hour, picture and networks.">
+<img src="site/img/week.webp" width="900" alt="A week of posts in Aloud, each with its hour, picture and networks.">
 
 </div>
 
-## Why Vocero
+## Why Aloud
 
-- **You ask, it gets posted.** Say "fill the rest of the week with posts for the launch" to the agent you already use. It writes them, and Vocero takes it from there.
+- **You ask, it gets posted.** Say "fill the rest of the week with posts for the launch" to the agent you already use. It writes them, and Aloud takes it from there.
 - **Agents get it right the first time.** Every post is checked against the rules of each network before it is saved. When something is wrong, the answer says how to fix it.
 - **You stay in charge.** See everything on a calendar, change a word, or switch on approval so nothing leaves without your yes.
 - **Everyone who answers, in one inbox.** Comments, messages and reviews arrive together. You reply, or your agent does.
 - **Posting is free on 13 of 14 networks.** Only X charges for its API. You see the price before you schedule, and you can set a limit per month.
 - **You forget it is running.** One program and one file of data. No database server, no queue, no search engine.
 
-| | Vocero | Postiz 1.47.0 |
+| | Aloud | Postiz 1.47.0 |
 | --- | --- | --- |
 | Memory while nothing happens | 6.5 MB | 2,280 MB |
 | Space on disk | 24.7 MB | 9,800 MB |
 | Containers | 1 | 6 |
 
-<sub>Measured on 23 December 2026 on the same Linux machine, 90 seconds after both had started and served their first pages. Postiz ran from its own Docker Compose file, without its optional debugging tools. After 5,000 posts and 12,000 requests, Vocero used 25 MB.</sub>
+<sub>Measured on 23 December 2026 on the same Linux machine, 90 seconds after both had started and served their first pages. Postiz ran from its own Docker Compose file, without its optional debugging tools. After 5,000 posts and 12,000 requests, Aloud used 25 MB.</sub>
 
 ## Get started in 3 minutes
 
 **1. Start it.** You need Docker.
 
 ```bash
-git clone https://github.com/medpar/vocero
+git clone https://github.com/medpar/aloud
 ```
 
 ```bash
-cd vocero && docker compose up -d --build
+cd aloud && docker compose up -d --build
 ```
 
 Open <http://localhost:4180>, create your account, and connect a network under **Accounts**. Bluesky takes a minute.
@@ -53,11 +53,11 @@ Open <http://localhost:4180>, create your account, and connect a network under *
 **2. Introduce your agent.** For Claude Code:
 
 ```bash
-claude mcp add --scope user --transport http vocero http://localhost:4180/mcp
+claude mcp add --scope user --transport http aloud http://localhost:4180/mcp
 ```
 
 ```bash
-claude mcp login vocero
+claude mcp login aloud
 ```
 
 For Codex, Cursor and the Claude app, the **Agents** page has the exact lines.
@@ -69,12 +69,12 @@ For Codex, Cursor and the Claude app, the **Agents** page has the exact lines.
 **Just looking?** The demo opens a calendar app company with sample posts and simulated networks. Nothing leaves your computer.
 
 ```bash
-docker compose run --rm --service-ports vocero demo
+docker compose run --rm --service-ports aloud demo
 ```
 
 ## How it works
 
-<img src="site/img/flow.webp" width="900" alt="Claude Code, Codex, Cursor, your own code, or you in the app send a post to Vocero. It checks the rules of every network, tells you what it will cost, waits for the hour or for your yes, publishes, and tries again if it must. The post goes to 14 networks, and comments, messages and results come back the same way.">
+<img src="site/img/flow.webp" width="900" alt="Claude Code, Codex, Cursor, your own code, or you in the app send a post to Aloud. It checks the rules of every network, tells you what it will cost, waits for the hour or for your yes, publishes, and tries again if it must. The post goes to 14 networks, and comments, messages and results come back the same way.">
 
 ## A look inside
 
@@ -118,21 +118,21 @@ And also: weekly queues, threads, first comments, repeating posts, up to 200 pos
 | Discord | Free | Yes | | Yes | A webhook or a bot |
 | Slack | Free | Yes | | Yes | A webhook or a bot |
 
-Vocero only uses the official access of each network, with your own developer app where one is needed. [Connect a network](docs/networks.md) has every step.
+Aloud only uses the official access of each network, with your own developer app where one is needed. [Connect a network](docs/networks.md) has every step.
 
 ## For AI agents
 
-Vocero offers the same operations everywhere, so use what suits you:
+Aloud offers the same operations everywhere, so use what suits you:
 
 | | |
 | --- | --- |
 | **MCP** | `http://localhost:4180/mcp`. Sign in with the browser or send a key |
 | **REST** | `http://localhost:4180/v1`, described in `/openapi.json` and `/llms.txt` |
-| **Command line** | `vocero post "Huso for Android is out." --to bluesky,threads --at "friday 18:00"` |
+| **Command line** | `aloud post "Huso for Android is out." --to bluesky,threads --at "friday 18:00"` |
 | **Skill** | `/skill.md` teaches Claude Code and Codex to write for each network |
 
 ```bash
-curl http://localhost:4180/v1/posts -H "Authorization: Bearer $VOCERO_KEY" -d '{
+curl http://localhost:4180/v1/posts -H "Authorization: Bearer $ALOUD_KEY" -d '{
   "text": "Huso for Android is out today. Same calendar, smaller pocket.",
   "to": ["instagram", "bluesky"],
   "at": "friday 18:00",
@@ -141,13 +141,13 @@ curl http://localhost:4180/v1/posts -H "Authorization: Bearer $VOCERO_KEY" -d '{
 }'
 ```
 
-An agent that repeats a request gets the same post back, not a second one. If a network never confirmed a post, Vocero stops and asks you instead of guessing.
+An agent that repeats a request gets the same post back, not a second one. If a network never confirmed a post, Aloud stops and asks you instead of guessing.
 
 ## Self-host it
 
-Vocero runs on any small machine: a cheap server, a Raspberry Pi, the computer under your desk. Instagram, Threads, Google Business and TikTok photos need it to have a public HTTPS address, because they fetch your pictures from there. [Run it on a server](docs/deploy.md) covers that, backups and updates.
+Aloud runs on any small machine: a cheap server, a Raspberry Pi, the computer under your desk. Instagram, Threads, Google Business and TikTok photos need it to have a public HTTPS address, because they fetch your pictures from there. [Run it on a server](docs/deploy.md) covers that, backups and updates.
 
-Your passwords and tokens stay on your server, encrypted. Vocero talks to the networks directly and sends nothing to anyone else.
+Your passwords and tokens stay on your server, encrypted. Aloud talks to the networks directly and sends nothing to anyone else.
 
 ## Development
 

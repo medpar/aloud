@@ -24,7 +24,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 const (
@@ -49,7 +49,7 @@ func (provider) Info() social.Info {
 		Connect: []social.Field{
 			{Key: "handle", Label: "Handle", Type: "string", Required: true, Help: "For example anna.bsky.social"},
 			{Key: "app_password", Label: "App password", Type: "secret", Required: true, Help: "Not your normal password. It looks like xxxx-xxxx-xxxx-xxxx"},
-			{Key: "pds", Label: "Server URL", Type: "string", Help: "Leave empty. Vocero finds your server from your handle"},
+			{Key: "pds", Label: "Server URL", Type: "string", Help: "Leave empty. Aloud finds your server from your handle"},
 		},
 		Limits: social.Limits{
 			Text: 300, TextUnit: social.Graphemes,
@@ -81,7 +81,7 @@ func (provider) Info() social.Info {
 		},
 		Setup: []string{
 			"In Bluesky, open Settings, then Privacy and security, then App passwords.",
-			"Choose Add app password and give it a name such as Vocero.",
+			"Choose Add app password and give it a name such as Aloud.",
 			"Tick \"Allow access to your direct messages\" if you want to read and answer messages here.",
 			"Copy the password now, because Bluesky shows it only once.",
 			"Enter your handle and that app password here.",

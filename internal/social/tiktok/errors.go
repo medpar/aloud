@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 type apiError struct {
@@ -35,7 +35,7 @@ func call(ctx context.Context, a *social.Account, r social.Request, out any) err
 		return nil
 	}
 	if err := json.Unmarshal(env.Data, out); err != nil {
-		e := social.Errf(social.Transient, "TikTok sent an answer Vocero could not read.")
+		e := social.Errf(social.Transient, "TikTok sent an answer Aloud could not read.")
 		if r.Publishes {
 			e.Kind = social.Uncertain
 		}
@@ -84,7 +84,7 @@ func explain(in apiError, e *social.Error) {
 	case "access_token_invalid", "auth_removed":
 		e.Kind, e.Message, e.Fix = social.Auth, "The connection to TikTok has expired.", "Reconnect the account."
 	case "scope_not_authorized", "scope_permission_missed":
-		e.Kind, e.Message = social.Auth, "TikTok did not grant a permission Vocero needs for this."
+		e.Kind, e.Message = social.Auth, "TikTok did not grant a permission Aloud needs for this."
 		e.Fix = "Add the missing scope to your TikTok app, then reconnect the account and leave every permission on."
 	case "rate_limit_exceeded":
 		e.Kind, e.Message = social.RateLimit, "TikTok is rate limiting this account."
@@ -114,7 +114,7 @@ func explain(in apiError, e *social.Error) {
 		e.Fix = "Choose who can see the post again."
 	case "url_ownership_unverified":
 		e.Kind, e.Message = social.Invalid, "TikTok only downloads photos from addresses you verified."
-		e.Fix = "Verify the address of this Vocero server under URL properties in the TikTok developer portal."
+		e.Fix = "Verify the address of this Aloud server under URL properties in the TikTok developer portal."
 	case "app_version_check_failed":
 		e.Kind, e.Message = social.Invalid, "The TikTok app on this account's phone is too old to receive drafts."
 		e.Fix = "Update the TikTok app to version 31.8 or later."
@@ -129,7 +129,7 @@ func explain(in apiError, e *social.Error) {
 		e.Kind, e.Message = social.Invalid, "TikTok does not accept these dimensions. Each side needs 360 to 4096 pixels, and photos at most 1080p."
 	case "photo_pull_failed", "video_pull_failed":
 		e.Kind, e.Message = social.Transient, "TikTok could not download the media from this server."
-		e.Fix = "Check that the public address of Vocero opens from the internet over HTTPS."
+		e.Fix = "Check that the public address of Aloud opens from the internet over HTTPS."
 	case "publish_cancelled":
 		e.Kind, e.Message = social.Invalid, "TikTok cancelled this post."
 	case "internal", "internal_error":

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // remark is a comment as LinkedIn returns it. Its URN joins the post's

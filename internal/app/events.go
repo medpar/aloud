@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/netguard"
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/netguard"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/store"
 )
 
 // EventTypes are the events a webhook can receive.
@@ -213,7 +213,7 @@ func (a *App) TestWebhook(ctx context.Context, id string) (*Delivery, error) {
 	}
 	d := store.ID("dlv")
 	evt := store.ID("evt")
-	body := store.JSON(map[string]any{"id": evt, "type": "test", "timestamp": a.Now().Format(time.RFC3339), "data": map[string]any{"message": "Vocero can reach this webhook."}})
+	body := store.JSON(map[string]any{"id": evt, "type": "test", "timestamp": a.Now().Format(time.RFC3339), "data": map[string]any{"message": "Aloud can reach this webhook."}})
 	if _, err := a.DB.W.ExecContext(ctx, "INSERT INTO deliveries (id, webhook_id, event_id, event, payload, status, due_at, created_at) VALUES (?, ?, ?, 'test', ?, 'sending', ?, ?)", d, w.ID, evt, body, a.now(), a.now()); err != nil {
 		return nil, err
 	}

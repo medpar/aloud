@@ -20,7 +20,7 @@ export function Settings() {
           <Profiles admin={admin} />
           {admin && <People me={me?.id} owner={me?.role === 'owner'} />}
           <You />
-          {over && <p class="soft small">Vocero {over.version}. <a href="/openapi.json" data-out target="_blank" rel="noreferrer">API description</a></p>}
+          {over && <p class="soft small">Aloud {over.version}. <a href="/openapi.json" data-out target="_blank" rel="noreferrer">API description</a></p>}
         </div>
       </div>
     </>

@@ -1,4 +1,4 @@
-// Package demo runs Vocero with sample data on simulated networks, so people
+// Package demo runs Aloud with sample data on simulated networks, so people
 // can look around before they connect anything. Nothing leaves the machine.
 package demo
 
@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/store"
 )
 
 // network behaves like a real one from the outside: same name, limits and

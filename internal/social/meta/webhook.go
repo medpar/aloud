@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // VerifyToken is the app setting Meta calls "Verify token".

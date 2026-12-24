@@ -1,4 +1,4 @@
-// Package app is Vocero itself: accounts, posts, the publishing engine, the
+// Package app is Aloud itself: accounts, posts, the publishing engine, the
 // inbox, automations and analytics. The HTTP API, the MCP server and the CLI
 // are thin layers over it.
 package app
@@ -13,11 +13,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/store"
 )
 
-// App holds everything a running Vocero needs.
+// App holds everything a running Aloud needs.
 type App struct {
 	DB  *store.DB
 	Log *slog.Logger
@@ -150,7 +150,7 @@ type actorKey struct{}
 // As attaches the actor to a context.
 func As(ctx context.Context, x *Actor) context.Context { return context.WithValue(ctx, actorKey{}, x) }
 
-var system = &Actor{Kind: "system", ID: "system", Name: "Vocero", Role: "owner"}
+var system = &Actor{Kind: "system", ID: "system", Name: "Aloud", Role: "owner"}
 
 // Who returns the actor of a context. Background work is the system.
 func Who(ctx context.Context) *Actor {

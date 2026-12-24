@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/social/google"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/social/google"
 )
 
 func call(ctx context.Context, a *social.Account, r social.Request, out any) error {

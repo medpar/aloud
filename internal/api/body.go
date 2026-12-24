@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/app"
+	"github.com/medpar/aloud/internal/app"
 )
 
 var bodyTime = 30 * time.Second // for a whole JSON body

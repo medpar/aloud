@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // facet marks a range of the text as a link, mention or hashtag. Offsets count

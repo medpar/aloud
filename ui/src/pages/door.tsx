@@ -7,7 +7,7 @@ import { Btn, Input, Note, Wordmark } from '../ui'
 
 const words = {
   login: { title: 'Sign in', button: 'Sign in' },
-  signup: { title: 'Set up Vocero', button: 'Create the workspace' },
+  signup: { title: 'Set up Aloud', button: 'Create the workspace' },
   join: { title: 'Join the workspace', button: 'Join' },
 }
 
@@ -34,7 +34,7 @@ export function Door({ mode, locked }: { mode: keyof typeof words; locked?: bool
     <main class="door">
       <div>
         <Wordmark />
-        <div class="sheet"><h1>Set up Vocero</h1><p>This server is on the internet, so only you should create its first account. Open the setup link that Vocero wrote to its log when it started.</p></div>
+        <div class="sheet"><h1>Set up Aloud</h1><p>This server is on the internet, so only you should create its first account. Open the setup link that Aloud wrote to its log when it started.</p></div>
       </div>
     </main>
   )

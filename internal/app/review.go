@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/store"
 )
 
 // Decision approves a post or asks for changes.

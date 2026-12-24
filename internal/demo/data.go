@@ -15,15 +15,15 @@ import (
 
 	"golang.org/x/image/vector"
 
-	"github.com/medpar/vocero/internal/app"
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/app"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/store"
 )
 
 // How to sign in to the demo.
 const (
 	Email    = "ana@huso.example"
-	Password = "demo-vocero"
+	Password = "demo-aloud"
 )
 
 var handles = []struct {

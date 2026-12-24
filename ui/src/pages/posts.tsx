@@ -221,7 +221,7 @@ function Nothing({ filtered }: { filtered: boolean }) {
   if (data && !accounts.length)
     return (
       <Empty title="Connect an account to begin">
-        <p class="soft">Vocero publishes to the accounts you connect. After that, posts come from you or from your agents.</p>
+        <p class="soft">Aloud publishes to the accounts you connect. After that, posts come from you or from your agents.</p>
         <a class="btn main-action" href="/accounts">Connect an account</a>
       </Empty>
     )
@@ -247,7 +247,7 @@ function List({ filters }: { filters: Filters }) {
   }
   const remove = async () => {
     const n = chosen.length
-    if ((await askFor({ title: `Delete ${many(n, 'post')}?`, body: 'They leave Vocero. What is already on a network stays there.', yes: 'Delete', danger: true })) === null) return
+    if ((await askFor({ title: `Delete ${many(n, 'post')}?`, body: 'They leave Aloud. What is already on a network stays there.', yes: 'Delete', danger: true })) === null) return
     for (const p of chosen) if (!(await act('DELETE', `/v1/posts/${p.id}`))) break
     setPicked(new Set())
     refresh('/v1/posts', '/v1/overview')

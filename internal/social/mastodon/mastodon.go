@@ -23,7 +23,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 func init() { social.Register(&provider{pending: map[string]registration{}}) }
@@ -139,7 +139,7 @@ func (p *provider) AuthURL(ctx context.Context, r social.AuthRequest) (string, e
 		Secret string `json:"client_secret"`
 	}
 	_, err = social.Call(ctx, social.Request{URL: server + "/api/v1/apps", Form: url.Values{
-		"client_name": {"Vocero"}, "redirect_uris": {r.Redirect}, "scopes": {scopes},
+		"client_name": {"Aloud"}, "redirect_uris": {r.Redirect}, "scopes": {scopes},
 	}}, &app, readError)
 	if err != nil {
 		return "", err
@@ -164,7 +164,7 @@ func (p *provider) AuthURL(ctx context.Context, r social.AuthRequest) (string, e
 func (p *provider) Exchange(ctx context.Context, r social.AuthRequest, callback url.Values) ([]social.Account, error) {
 	if e := callback.Get("error"); e != "" {
 		if e == "access_denied" {
-			return nil, social.Errf(social.Invalid, "You did not authorize Vocero on your server.").WithFix("Connect again and choose Authorize.")
+			return nil, social.Errf(social.Invalid, "You did not authorize Aloud on your server.").WithFix("Connect again and choose Authorize.")
 		}
 		return nil, social.Errf(social.Invalid, "Your server refused the sign in: %s.", strings.TrimRight(first(callback.Get("error_description"), e), "."))
 	}
@@ -174,7 +174,7 @@ func (p *provider) Exchange(ctx context.Context, r social.AuthRequest, callback 
 	delete(p.pending, state)
 	p.mu.Unlock()
 	if !ok {
-		return nil, social.Errf(social.Invalid, "This sign in took too long or Vocero restarted in between.").WithFix("Connect the account again.")
+		return nil, social.Errf(social.Invalid, "This sign in took too long or Aloud restarted in between.").WithFix("Connect the account again.")
 	}
 	var t struct {
 		Access string `json:"access_token"`

@@ -49,7 +49,7 @@ func Open(dir, key string) (*DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	path := filepath.Join(dir, "vocero.db")
+	path := filepath.Join(dir, "aloud.db")
 	// A small page cache keeps memory low; the operating system caches the rest.
 	pragma := "?_pragma=busy_timeout(10000)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)" +
 		"&_pragma=foreign_keys(ON)&_pragma=cache_size(-1024)&_pragma=temp_store(MEMORY)&_pragma=journal_size_limit(8388608)&_time_format=sqlite"
@@ -92,7 +92,7 @@ func (d *DB) Own(ctx context.Context) error {
 		}
 	}
 	f.Close()
-	return fmt.Errorf("another Vocero is using %s. Stop it first, because both would publish the same posts", d.Dir)
+	return fmt.Errorf("another Aloud is using %s. Stop it first, because both would publish the same posts", d.Dir)
 }
 
 // Close checkpoints and closes the database.
@@ -177,8 +177,8 @@ func sealer(dir, key string) (cipher.AEAD, []byte, error) {
 		file := filepath.Join(dir, "secret.key")
 		b, err := os.ReadFile(file)
 		if errors.Is(err, os.ErrNotExist) {
-			if _, statErr := os.Stat(filepath.Join(dir, "vocero.db")); statErr == nil {
-				return nil, nil, fmt.Errorf("%s is missing. Restore it from a backup, or set VOCERO_SECRET, because the saved accounts cannot be read without it", file)
+			if _, statErr := os.Stat(filepath.Join(dir, "aloud.db")); statErr == nil {
+				return nil, nil, fmt.Errorf("%s is missing. Restore it from a backup, or set ALOUD_SECRET, because the saved accounts cannot be read without it", file)
 			}
 			raw := make([]byte, 32)
 			if _, err := rand.Read(raw); err != nil {
@@ -193,6 +193,8 @@ func sealer(dir, key string) (cipher.AEAD, []byte, error) {
 		}
 		key = strings.TrimSpace(string(b))
 	}
+	// The first name of this program. It is part of the keys, so saved tokens can
+	// only be read while it stays.
 	sum := sha256.Sum256([]byte("vocero/seal/" + key))
 	block, err := aes.NewCipher(sum[:])
 	if err != nil {
@@ -222,7 +224,7 @@ func (d *DB) Unseal(b []byte, out any) error {
 	}
 	plain, err := d.seal.Open(nil, b[:n], b[n:], nil)
 	if err != nil {
-		return errors.New("a saved secret cannot be read: the encryption key changed. Restore secret.key or VOCERO_SECRET")
+		return errors.New("a saved secret cannot be read: the encryption key changed. Restore secret.key or ALOUD_SECRET")
 	}
 	return json.Unmarshal(plain, out)
 }

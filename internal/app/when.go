@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/store"
 )
 
 var (
@@ -71,7 +71,7 @@ func ParseWhen(s string, now time.Time, tz *time.Location) (time.Time, error) {
 			return t.UTC(), nil
 		}
 	}
-	return time.Time{}, bad("at", "Vocero does not understand the time %q.", s).with(`Use ISO 8601 such as 2027-01-15T09:00:00, or "now", "queue", "in 2h", "tomorrow 09:00", "friday 6pm".`)
+	return time.Time{}, bad("at", "Aloud does not understand the time %q.", s).with(`Use ISO 8601 such as 2027-01-15T09:00:00, or "now", "queue", "in 2h", "tomorrow 09:00", "friday 6pm".`)
 }
 
 // Slot is one weekly posting time.

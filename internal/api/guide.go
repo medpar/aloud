@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 //go:embed skill.md
@@ -18,19 +18,19 @@ func Skill(url string) string { return strings.ReplaceAll(skill, "{{url}}", url)
 func (s *Server) Guide() string {
 	var b strings.Builder
 	url := s.app.URL
-	fmt.Fprintf(&b, `# Vocero
+	fmt.Fprintf(&b, `# Aloud
 
 > Self-hosted social media: schedule and publish posts, answer comments and messages, automate and measure, on %d networks. Made for AI agents.
 
 - MCP server: %s/mcp (sign in, or send an API key as a bearer token)
 - REST API: %s/v1, described in %s/openapi.json
 - Skill for agents: %s/skill.md
-- Key: Authorization: Bearer voc_… Create one under Agents, New key.
+- Key: Authorization: Bearer alo_… Create one under Agents, New key.
 
 ## The one request that matters
 
 `+"```"+`
-curl %s/v1/posts -H "Authorization: Bearer $VOCERO_KEY" -d '{
+curl %s/v1/posts -H "Authorization: Bearer $ALOUD_KEY" -d '{
   "text": "We just shipped version 2.",
   "to": ["x", "linkedin:acme"],
   "at": "tomorrow 09:00",

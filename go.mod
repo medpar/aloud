@@ -1,4 +1,4 @@
-module github.com/medpar/vocero
+module github.com/medpar/aloud
 
 go 1.27.5
 

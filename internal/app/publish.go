@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/store"
 )
 
 const (
@@ -28,7 +28,7 @@ var backoff = []time.Duration{time.Minute, 5 * time.Minute, 15 * time.Minute, ti
 type due func(ctx context.Context) time.Time
 
 // Run does the background work until ctx ends. It sleeps until the next thing
-// is due, so an idle Vocero uses no processor time.
+// is due, so an idle Aloud uses no processor time.
 func (a *App) Run(ctx context.Context) {
 	if err := a.recover(ctx); err != nil {
 		a.Log.Error("recovering interrupted work", "err", err)
@@ -111,7 +111,7 @@ func (a *App) recover(ctx context.Context) error {
 		} else {
 			name := social.Get(r.platform).Info().Name
 			_, err = a.DB.W.ExecContext(ctx, "UPDATE targets SET status = 'failed', state = "+landed+", error = ? WHERE id = ?", store.JSON(TargetError{Kind: string(social.Uncertain),
-				Message: "Vocero stopped while " + name + " was receiving this post, so it may already be live.", Fix: "Look at the account. If it is not there, retry."}), r.id)
+				Message: "Aloud stopped while " + name + " was receiving this post, so it may already be live.", Fix: "Look at the account. If it is not there, retry."}), r.id)
 		}
 		if err == nil {
 			err = a.settle(ctx, r.post)
@@ -204,7 +204,7 @@ func (a *App) publish(ctx context.Context, id string) {
 	if err == nil {
 		done, err = a.send(ctx, x, t, c, state, due)
 	}
-	// What happened has to be saved even when Vocero is stopping.
+	// What happened has to be saved even when Aloud is stopping.
 	ctx = context.WithoutCancel(ctx)
 	if err != nil {
 		a.failed(ctx, x, p, t, err)
@@ -221,7 +221,7 @@ func (a *App) send(ctx context.Context, x *Account, t *Target, c content, saved 
 		return nil, social.Errf(social.Invalid, "The account was paused when this post was due.").WithFix("Resume the account and retry.")
 	}
 	if late := a.Now().Sub(store.Time(due)); late > tooLate && t.Attempts <= 1 {
-		return nil, social.Errf(social.Invalid, "Vocero was not running when this post was due, %.0f hours ago.", late.Hours()).WithFix("Retry to publish it now.")
+		return nil, social.Errf(social.Invalid, "Aloud was not running when this post was due, %.0f hours ago.", late.Hours()).WithFix("Retry to publish it now.")
 	}
 	for _, i := range a.check(ctx, x, c) {
 		if i.Level == "error" {
@@ -255,7 +255,7 @@ func (a *App) send(ctx context.Context, x *Account, t *Target, c content, saved 
 	}
 	// The mark goes in before a post is sent, and comes out in the same write
 	// that saves what came of it. A crash in between leaves the mark, and then
-	// Vocero asks a person instead of publishing twice.
+	// Aloud asks a person instead of publishing twice.
 	delete(post.State, inFlight)
 	post.Save = func(key, value string) error {
 		if post.State[inFlight] != "" { // part of the post is out

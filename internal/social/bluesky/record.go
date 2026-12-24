@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // ref is a strong reference: the address of a record and the hash of the
@@ -48,7 +48,7 @@ func splitURI(uri string) (did, collection, rkey string) {
 	return p[0], p[1], p[2]
 }
 
-// putRecord writes a record at a key Vocero chose. Writing the same record
+// putRecord writes a record at a key Aloud chose. Writing the same record
 // twice changes nothing, so a retry after a lost answer cannot post twice:
 // that is why an unanswered call may be retried here.
 func putRecord(ctx context.Context, a *social.Account, collection, rkey string, record any, swap string) (ref, error) {

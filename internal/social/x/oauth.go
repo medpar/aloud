@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 const scopes = "tweet.read tweet.write tweet.moderate.write users.read media dm.read dm.write bookmark.read bookmark.write offline.access"

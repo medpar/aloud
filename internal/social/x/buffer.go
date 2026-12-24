@@ -14,10 +14,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
-// Buffer publishes what it receives at once: Vocero keeps the schedule, so
+// Buffer publishes what it receives at once: Aloud keeps the schedule, so
 // Buffer's limit on queued posts does not matter. Its free plan allows 1,000
 // requests per channel every 30 days, so this file spends as few as it can.
 

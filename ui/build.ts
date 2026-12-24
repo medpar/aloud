@@ -48,7 +48,7 @@ async function build(minify: boolean) {
 }
 
 if (process.argv.includes('--dev')) {
-  const server = process.env.VOCERO_URL ?? 'http://127.0.0.1:4180'
+  const server = process.env.ALOUD_URL ?? 'http://127.0.0.1:4180'
   const mine = (p: string) => !/^\/(v1|auth|public|connect\/|m\/|mcp|oauth\/(consent|token|register)|openapi|llms|skill|hooks|l\/|a\/)/.test(p)
   Bun.serve({
     port: 5173,

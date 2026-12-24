@@ -1,4 +1,4 @@
-// Package social defines what Vocero needs from a social network, and the
+// Package social defines what Aloud needs from a social network, and the
 // helpers every adapter shares. An adapter implements Provider plus whichever
 // optional interfaces the network's API really supports. The rest of the
 // program discovers support with type assertions, so a missing capability is
@@ -152,7 +152,7 @@ type Media struct {
 
 // Post is what gets published to one account.
 type Post struct {
-	ID           string // Vocero's target id, stable across retries: use it for idempotency keys
+	ID           string // Aloud's target id, stable across retries: use it for idempotency keys
 	Text         string
 	Media        []Media
 	Thread       []ThreadItem // posts after the first one
@@ -373,7 +373,7 @@ type AccountAnalyst interface {
 	AccountMetrics(ctx context.Context, a *Account) (Metrics, error)
 }
 
-// PostLister reads recent posts, including those made outside Vocero.
+// PostLister reads recent posts, including those made outside Aloud.
 type PostLister interface {
 	RecentPosts(ctx context.Context, a *Account, since time.Time, limit int) ([]ExternalPost, error)
 }

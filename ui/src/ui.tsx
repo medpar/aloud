@@ -13,7 +13,7 @@ const Grille = () => (
 )
 
 export const Wordmark = ({ href }: { href?: string }) =>
-  href ? <a class="wordmark" href={href} aria-label="Vocero, go to posts"><Grille />Vocero</a> : <span class="wordmark"><Grille />Vocero</span>
+  href ? <a class="wordmark" href={href} aria-label="Aloud, go to posts"><Grille />Aloud</a> : <span class="wordmark"><Grille />Aloud</span>
 
 export const networkNames: Record<string, string> = {
   x: 'X', instagram: 'Instagram', facebook: 'Facebook', threads: 'Threads', linkedin: 'LinkedIn', tiktok: 'TikTok', youtube: 'YouTube', pinterest: 'Pinterest',

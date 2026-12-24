@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Post ids are "channel/timestamp", the pair that names a message in Slack.

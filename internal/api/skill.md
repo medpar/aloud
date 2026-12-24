@@ -1,27 +1,27 @@
 ---
-name: vocero
-description: Publish and schedule social media posts, answer comments and messages, and read results through the user's Vocero server. Use it whenever the user wants to post, schedule, cross-post, reply or check numbers on X, Instagram, Facebook, Threads, LinkedIn, TikTok, YouTube, Pinterest, Bluesky, Mastodon, Google Business, Telegram, Discord or Slack.
+name: aloud
+description: Publish and schedule social media posts, answer comments and messages, and read results through the user's Aloud server. Use it whenever the user wants to post, schedule, cross-post, reply or check numbers on X, Instagram, Facebook, Threads, LinkedIn, TikTok, YouTube, Pinterest, Bluesky, Mastodon, Google Business, Telegram, Discord or Slack.
 ---
 
-# Vocero
+# Aloud
 
-Vocero is the user's own server at {{url}}. It publishes to their social media accounts.
+Aloud is the user's own server at {{url}}. It publishes to their social media accounts.
 
 ## Choose how to talk to it
 
-1. If tools named `create_post` and `list_accounts` from the `vocero` MCP server are available, use them.
-2. Otherwise use the `vocero` command if it is installed (`vocero accounts` proves it works).
-3. Otherwise call the REST API at {{url}}/v1 with `Authorization: Bearer $VOCERO_KEY`. {{url}}/llms.txt lists every endpoint.
+1. If tools named `create_post` and `list_accounts` from the `aloud` MCP server are available, use them.
+2. Otherwise use the `aloud` command if it is installed (`aloud accounts` proves it works).
+3. Otherwise call the REST API at {{url}}/v1 with `Authorization: Bearer $ALOUD_KEY`. {{url}}/llms.txt lists every endpoint.
 
-If none works, ask the user to create a key under Agents, New key, and to set `VOCERO_KEY`. Never print the key.
+If none works, ask the user to create a key under Agents, New key, and to set `ALOUD_KEY`. Never print the key.
 
 ## Post
 
 ```bash
-vocero accounts                                   # where you can post
-vocero post "We just shipped version 2." --to x,linkedin --at "tomorrow 09:00"
-vocero post --to instagram --media cover.jpg --at now "New drop."
-vocero post --file post.json --dry-run            # check a full post without saving
+aloud accounts                                   # where you can post
+aloud post "We just shipped version 2." --to x,linkedin --at "tomorrow 09:00"
+aloud post --to instagram --media cover.jpg --at now "New drop."
+aloud post --file post.json --dry-run            # check a full post without saving
 ```
 
 - `at` is `now`, `queue` (next free slot), a time such as `friday 6pm` or an ISO date. Without it the post is a draft.

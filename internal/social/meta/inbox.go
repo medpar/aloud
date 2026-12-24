@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // Window is how long after a person's last message an account may answer.

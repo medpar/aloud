@@ -26,7 +26,7 @@ export function PostPanel({ id }: { id: string }) {
   const failed = p.targets.filter((t) => t.status === 'failed')
   const has = (feature: string) => live.some((t) => platforms.get(t.platform)?.features.includes(feature))
   const remove = async () => {
-    if ((await askFor({ title: 'Delete this post?', body: live.length ? 'It leaves Vocero but stays on the networks. To take it down there, use Remove from networks.' : 'It will not go out.', yes: 'Delete', danger: true })) === null) return
+    if ((await askFor({ title: 'Delete this post?', body: live.length ? 'It leaves Aloud but stays on the networks. To take it down there, use Remove from networks.' : 'It will not go out.', yes: 'Delete', danger: true })) === null) return
     if (await act('DELETE', path, undefined, 'Post deleted', ...touched)) close()
   }
   const takeDown = async () => {
@@ -131,7 +131,7 @@ function Targets({ p, writer }: { p: Post; writer: boolean }) {
 function Result({ t, p, writer, reconnect }: { t: Target; p: Post; writer: boolean; reconnect: boolean }) {
   const shown = metrics.filter(([k]) => t.stats?.[k] !== undefined)
   const live = async () => {
-    const url = await askFor({ title: `Is it live on ${networkNames[t.platform]}?`, body: 'Vocero lost the answer while publishing. If you can see the post there, mark it as published so it is not sent twice.', yes: 'It is live', field: { label: 'Link to the post (optional)' } })
+    const url = await askFor({ title: `Is it live on ${networkNames[t.platform]}?`, body: 'Aloud lost the answer while publishing. If you can see the post there, mark it as published so it is not sent twice.', yes: 'It is live', field: { label: 'Link to the post (optional)' } })
     if (url !== null) await act('POST', `/v1/posts/${p.id}/confirm`, { accountId: t.accountId, ...(url && { url }) }, 'Marked as published', ...touched)
   }
   return (

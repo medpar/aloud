@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // How often and how long to ask whether Meta finished processing the media.

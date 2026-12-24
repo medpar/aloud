@@ -18,9 +18,9 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/medpar/vocero/internal/netguard"
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/netguard"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/store"
 )
 
 // Automation does something by itself when something happens.
@@ -43,7 +43,7 @@ type Trigger struct {
 	Type      string   `json:"type" doc:"comment, message, mention, review, post_published, post_failed, post_performance, rss, account_disconnected, webhook or manual."`
 	Accounts  []string `json:"accounts,omitempty" doc:"Only these account ids. Empty means all."`
 	Platforms []string `json:"platforms,omitempty" doc:"Only these networks. Empty means all."`
-	Posts     []string `json:"posts,omitempty" doc:"Only comments on these posts, by Vocero id, network id or link."`
+	Posts     []string `json:"posts,omitempty" doc:"Only comments on these posts, by Aloud id, network id or link."`
 	Keywords  []string `json:"keywords,omitempty" doc:"Only text with one of these words. Empty means any text."`
 	Exact     bool     `json:"exact,omitempty" doc:"The whole text must be the keyword."`
 	Rating    int      `json:"maxRating,omitempty" doc:"Only reviews with this many stars or fewer."`

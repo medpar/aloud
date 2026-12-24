@@ -12,8 +12,8 @@ func TestSavedKeyStaysWithItsServer(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", dir)
 	t.Setenv("HOME", dir)
 	t.Setenv("AppData", dir)
-	t.Setenv("VOCERO_URL", "")
-	t.Setenv("VOCERO_KEY", "")
+	t.Setenv("ALOUD_URL", "")
+	t.Setenv("ALOUD_KEY", "")
 	if err := os.MkdirAll(filepath.Dir(configFile()), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -27,8 +27,8 @@ func TestSavedKeyStaysWithItsServer(t *testing.T) {
 		{"https://other.example", "given", "https://other.example", "given"},
 		{"", "given", "https://mine.example", "given"},
 	} {
-		t.Setenv("VOCERO_URL", x.url)
-		t.Setenv("VOCERO_KEY", x.key)
+		t.Setenv("ALOUD_URL", x.url)
+		t.Setenv("ALOUD_KEY", x.key)
 		if c := load(); c.URL != x.wantURL || c.Key != x.wantKey {
 			t.Errorf("with URL %q and key %q: got %q and %q", x.url, x.key, c.URL, c.Key)
 		}

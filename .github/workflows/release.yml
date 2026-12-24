@@ -24,7 +24,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           mkdir out
-          build() { CGO_ENABLED=0 GOOS=$1 GOARCH=$2 go build -trimpath -ldflags "-s -w -X main.version=$TAG" -o "out/vocero-$1-$2$3" ./cmd/vocero; }
+          build() { CGO_ENABLED=0 GOOS=$1 GOARCH=$2 go build -trimpath -ldflags "-s -w -X main.version=$TAG" -o "out/aloud-$1-$2$3" ./cmd/aloud; }
           build linux amd64
           build linux arm64
           build darwin arm64

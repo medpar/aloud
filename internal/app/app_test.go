@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
-	"github.com/medpar/vocero/internal/store"
+	"github.com/medpar/aloud/internal/social"
+	"github.com/medpar/aloud/internal/store"
 )
 
 // fakeNet is a network that does what a test tells it to.
@@ -142,7 +142,7 @@ type world struct {
 	stop func()
 }
 
-// newWorld starts a signed-in Vocero with one account on each of two fake networks.
+// newWorld starts a signed-in Aloud with one account on each of two fake networks.
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	w := &world{t: t, dir: t.TempDir(), net: &fakeNet{id: "fake", running: map[string]int{}, stats: map[string]social.Metrics{}}}
@@ -161,7 +161,7 @@ func (w *world) open() {
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	w.App = New(db, "https://vocero.example", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	w.App = New(db, "https://aloud.example", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	w.ctx = As(context.Background(), &Actor{Kind: "user", ID: "u", User: "u", Name: "Ana", Role: "owner"})
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})

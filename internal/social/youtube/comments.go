@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // maxPages stops a first import of a busy channel from using up the quota:

@@ -1,4 +1,4 @@
-// Package api serves Vocero over HTTP: the REST API, MCP for AI agents, the
+// Package api serves Aloud over HTTP: the REST API, MCP for AI agents, the
 // sign-in endpoints, network webhooks and the web app.
 package api
 
@@ -18,12 +18,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/medpar/vocero/internal/app"
-	"github.com/medpar/vocero/internal/web"
+	"github.com/medpar/aloud/internal/app"
+	"github.com/medpar/aloud/internal/web"
 )
 
 const (
-	cookieName = "vocero"
+	cookieName = "aloud"
 	maxJSON    = 4 << 20
 )
 
@@ -69,7 +69,7 @@ func (s *Server) Handler() http.Handler {
 		cross.AddInsecureBypassPattern(open)
 	}
 	cross.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		s.fail(w, r, &app.Error{Status: 403, Code: "cross_origin", Message: "This request comes from another website.", Fix: "If you use a proxy, make it keep the Host header, and set VOCERO_URL to the public address."})
+		s.fail(w, r, &app.Error{Status: 403, Code: "cross_origin", Message: "This request comes from another website.", Fix: "If you use a proxy, make it keep the Host header, and set ALOUD_URL to the public address."})
 	}))
 	next := cross.Handler(s.mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -83,7 +83,7 @@ func (s *Server) Handler() http.Handler {
 					panic(p)
 				}
 				s.app.Log.Error("a request crashed", "path", r.URL.Path, "panic", p)
-				s.fail(w, r, &app.Error{Status: 500, Code: "internal", Message: "Something went wrong in Vocero.", Fix: "The server log has the details."})
+				s.fail(w, r, &app.Error{Status: 500, Code: "internal", Message: "Something went wrong in Aloud.", Fix: "The server log has the details."})
 			}
 		}()
 		timed(w, r)
@@ -105,7 +105,7 @@ func (s *Server) actor(r *http.Request) *app.Actor {
 	return nil
 }
 
-var errSignIn = &app.Error{Status: 401, Code: "unauthorized", Message: "You are not signed in.", Fix: "Send an API key as Authorization: Bearer voc_…"}
+var errSignIn = &app.Error{Status: 401, Code: "unauthorized", Message: "You are not signed in.", Fix: "Send an API key as Authorization: Bearer alo_…"}
 
 func (s *Server) guard(o *op, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -184,7 +184,7 @@ func (s *Server) json(w http.ResponseWriter, r *http.Request, status int, v any)
 	b, err := encode(v)
 	if err != nil {
 		s.app.Log.Error("encoding an answer", "err", err)
-		http.Error(w, `{"error":{"code":"internal","message":"Something went wrong in Vocero."}}`, http.StatusInternalServerError)
+		http.Error(w, `{"error":{"code":"internal","message":"Something went wrong in Aloud."}}`, http.StatusInternalServerError)
 		return
 	}
 	h := w.Header()
@@ -265,7 +265,7 @@ func (s *Server) files() []*op {
 				return
 			}
 			w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-			w.Header().Set("Content-Disposition", `attachment; filename="vocero-stats.csv"`)
+			w.Header().Set("Content-Disposition", `attachment; filename="aloud-stats.csv"`)
 			if err := s.app.ExportStats(r.Context(), *in.(*app.StatsQuery), w); err != nil {
 				w.Header().Del("Content-Disposition")
 				s.fail(w, r, err)
@@ -619,7 +619,7 @@ func (s *Server) oauth() {
 		})
 	}
 	resource := func(w http.ResponseWriter, r *http.Request) {
-		s.json(w, r, http.StatusOK, map[string]any{"resource": a.URL + "/mcp", "resource_name": "Vocero", "authorization_servers": []string{a.URL},
+		s.json(w, r, http.StatusOK, map[string]any{"resource": a.URL + "/mcp", "resource_name": "Aloud", "authorization_servers": []string{a.URL},
 			"scopes_supported": []string{"read", "write"}, "bearer_methods_supported": []string{"header"}})
 	}
 	open("GET /.well-known/oauth-protected-resource", resource)
@@ -641,7 +641,7 @@ func (s *Server) oauth() {
 			s.json(w, r, http.StatusBadRequest, o)
 		default:
 			a.Log.Error("sign-in of an app", "err", err)
-			s.json(w, r, http.StatusInternalServerError, &app.OAuthError{Code: "server_error", Description: "Something went wrong in Vocero."})
+			s.json(w, r, http.StatusInternalServerError, &app.OAuthError{Code: "server_error", Description: "Something went wrong in Aloud."})
 		}
 	}
 	open("POST /oauth/register", func(w http.ResponseWriter, r *http.Request) {

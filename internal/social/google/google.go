@@ -13,7 +13,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 const (
@@ -91,7 +91,7 @@ func Exchange(ctx context.Context, r social.AuthRequest, callback url.Values, sc
 			return tok, nil
 		}
 	}
-	return social.Token{}, social.Errf(social.Auth, "Google connected without the permission Vocero needs.").
+	return social.Token{}, social.Errf(social.Auth, "Google connected without the permission Aloud needs.").
 		WithFix("Connect again and tick every box on Google's permission screen.")
 }
 
@@ -167,10 +167,10 @@ func ReadError(r *social.Response, e *social.Error) {
 	case "authError", "authorizationRequired", "UNAUTHENTICATED", "ACCESS_TOKEN_EXPIRED":
 		e.Kind, e.Message, e.Fix = social.Auth, "The connection to Google has expired.", "Reconnect the account."
 	case "insufficientPermissions", "ACCESS_TOKEN_SCOPE_INSUFFICIENT":
-		e.Kind, e.Message = social.Auth, "Google did not grant a permission Vocero needs."
+		e.Kind, e.Message = social.Auth, "Google did not grant a permission Aloud needs."
 		e.Fix = "Reconnect the account and tick every box on Google's permission screen."
 	case "accessNotConfigured", "SERVICE_DISABLED":
-		e.Kind, e.Message = social.Invalid, "An API that Vocero needs is not enabled in your Google Cloud project."
+		e.Kind, e.Message = social.Invalid, "An API that Aloud needs is not enabled in your Google Cloud project."
 		e.Fix = "Enable it in the Google Cloud console and try again after a few minutes."
 		if u := meta["activationUrl"]; u != "" {
 			e.Fix = "Enable it at " + u + " and try again after a few minutes."

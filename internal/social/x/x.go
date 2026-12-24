@@ -25,7 +25,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 const api = "https://api.x.com/2"
@@ -46,7 +46,7 @@ func (provider) Info() social.Info {
 		App: []social.Field{
 			{Key: "client_id", Label: "Client ID", Type: "string", Required: true, Help: "The OAuth 2.0 client ID, not the API key."},
 			{Key: "client_secret", Label: "Client secret", Type: "secret", Required: true},
-			{Key: "owner", Label: "Account that owns the app", Type: "string", Help: "The username you signed in to console.x.com with. Reading its own posts and mentions costs $0.001 instead of $0.005, and Vocero counts it that way."},
+			{Key: "owner", Label: "Account that owns the app", Type: "string", Help: "The username you signed in to console.x.com with. Reading its own posts and mentions costs $0.001 instead of $0.005, and Aloud counts it that way."},
 		},
 		Limits: social.Limits{
 			Text: 280, TextUnit: social.XWeighted,

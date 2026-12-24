@@ -18,11 +18,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/netguard"
+	"github.com/medpar/aloud/internal/netguard"
 )
 
 // UserAgent identifies this program to networks.
-const UserAgent = "Vocero/1 (+https://github.com/medpar/vocero)"
+const UserAgent = "Aloud/1 (+https://github.com/medpar/aloud)"
 
 // HTTP is shared by every adapter. The transport is replaceable in tests.
 var HTTP = &http.Client{
@@ -110,7 +110,7 @@ func Call(ctx context.Context, r Request, out any, read ErrorReader) (*Response,
 	if r.Publishes {
 		if watch, ok := ctx.Value(watchKey{}).(func() error); ok {
 			if err := watch(); err != nil {
-				e := Errf(Transient, "Vocero could not write to its database, so it did not send the post.").WithFix("Check that the disk is not full.")
+				e := Errf(Transient, "Aloud could not write to its database, so it did not send the post.").WithFix("Check that the disk is not full.")
 				e.Err = err
 				return nil, e
 			}
@@ -138,7 +138,7 @@ func Call(ctx context.Context, r Request, out any, read ErrorReader) (*Response,
 	}
 	if out != nil && len(bytes.TrimSpace(body)) > 0 {
 		if err := json.Unmarshal(body, out); err != nil {
-			e := Errf(Transient, "%s sent an answer Vocero could not read.", req.URL.Host)
+			e := Errf(Transient, "%s sent an answer Aloud could not read.", req.URL.Host)
 			e.Err = err
 			if r.Publishes {
 				e.Kind = Uncertain

@@ -12,11 +12,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/medpar/vocero/internal/app"
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/app"
+	"github.com/medpar/aloud/internal/social"
 )
 
-// op is one thing Vocero can do. REST, OpenAPI, MCP and the CLI all come from
+// op is one thing Aloud can do. REST, OpenAPI, MCP and the CLI all come from
 // this list, so they never disagree.
 type op struct {
 	name, method, path, group string
@@ -141,7 +141,7 @@ func operations(a *app.App) []*op {
 		do("list_posts", "GET /v1/posts", "Posts", r, "Find posts by status, account, text or date", a.ListPosts).pin(),
 		do("get_post", "GET /v1/posts/{id}", "Posts", r, "One post with its links, errors and metrics", one(a.Post)).pin(),
 		do("update_post", "PATCH /v1/posts/{id}", "Posts", w, "Change or reschedule a post that is not out yet", a.UpdatePost).more("Only send what changes. at: draft takes it off the schedule.").pin(),
-		do("delete_post", "DELETE /v1/posts/{id}", "Posts", w, "Delete a post from Vocero", drop(a.DeletePost)).more("It stays on the networks if it was published. Use unpublish_post for that.").pin().final(),
+		do("delete_post", "DELETE /v1/posts/{id}", "Posts", w, "Delete a post from Aloud", drop(a.DeletePost)).more("It stays on the networks if it was published. Use unpublish_post for that.").pin().final(),
 		do("duplicate_post", "POST /v1/posts/{id}/duplicate", "Posts", w, "Copy a post as a draft", one(a.DuplicatePost)),
 		do("retry_post", "POST /v1/posts/{id}/retry", "Posts", w, "Publish again where a post failed", a.RetryPost).more("Accounts where it is already live are left alone. When the error kind is uncertain, look at the account first: the post may be live.").pin(),
 		do("confirm_post", "POST /v1/posts/{id}/confirm", "Posts", w, "Say that a post with an unclear result is live", a.ConfirmPublished),
@@ -349,7 +349,7 @@ func (s *Server) toError(err error) *app.Error {
 		return &app.Error{Status: 504, Code: "timeout", Message: "This took too long.", Fix: "Try again."}
 	}
 	s.app.Log.Error("request failed", "err", err)
-	return &app.Error{Status: 500, Code: "internal", Message: "Something went wrong in Vocero.", Fix: "The server log has the details."}
+	return &app.Error{Status: 500, Code: "internal", Message: "Something went wrong in Aloud.", Fix: "The server log has the details."}
 }
 
 func (s *Server) find(name string) *op {

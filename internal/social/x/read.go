@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/medpar/vocero/internal/social"
+	"github.com/medpar/aloud/internal/social"
 )
 
 // tweet is a post as X returns it. X is renaming "tweet" to "post" in its API
@@ -266,7 +266,7 @@ func (provider) AccountMetrics(ctx context.Context, a *social.Account) (social.M
 
 func (provider) RecentPosts(ctx context.Context, a *social.Account, since time.Time, limit int) ([]social.ExternalPost, error) {
 	if viaBuffer(a) {
-		return nil, needsAPI("Reading posts made outside Vocero")
+		return nil, needsAPI("Reading posts made outside Aloud")
 	}
 	v := url.Values{
 		"max_results": {strconv.Itoa(min(max(limit, 5), 100))}, "exclude": {"replies,retweets"},
